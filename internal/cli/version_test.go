@@ -153,3 +153,21 @@ func TestVersionCommandGarbageAnswer(t *testing.T) {
 		t.Errorf("stderr = %q, want it to start with %q", stderr.String(), want)
 	}
 }
+
+// An interrupt is not a failed check: vora version stops as any
+// command does, printing nothing and exiting 1.
+func TestVersionCommandInterrupted(t *testing.T) {
+	for name, args := range map[string][]string{"text": {"version"}, "json": {"version", "--json"}} {
+		t.Run(name, func(t *testing.T) {
+			env, stdout, stderr := versionEnv(t, "0.1.0", http.StatusOK, `{"tag_name":"v0.2.0"}`, false)
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			if code := Run(ctx, args, env); code != ExitError {
+				t.Errorf("exit = %d, want %d", code, ExitError)
+			}
+			if stdout.Len() != 0 || stderr.Len() != 0 {
+				t.Errorf("printed %q on stdout and %q on stderr, want nothing", stdout.String(), stderr.String())
+			}
+		})
+	}
+}

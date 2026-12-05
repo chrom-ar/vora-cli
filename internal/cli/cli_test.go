@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -171,6 +173,9 @@ func TestUpdateNoticeNamesTheUpgrade(t *testing.T) {
 	if got := stderr.String(); got != want {
 		t.Errorf("stderr = %q, want %q", got, want)
 	}
+	if _, err := os.Stat(filepath.Join(env.CacheDir, "vora", "update.json")); err != nil {
+		t.Errorf("update.json: %v", err)
+	}
 }
 
 // VORA_NO_UPDATE_NOTIFIER turns the notice off, at a terminal too.
@@ -186,5 +191,37 @@ func TestUpdateNoticeOff(t *testing.T) {
 	}
 	if stderr.Len() != 0 {
 		t.Errorf("stderr = %q, want nothing", stderr)
+	}
+}
+
+// The notice goes only to a person at a terminal with a cache
+// directory: never under --json, in a pipe, or with nowhere to
+// remember the check.
+func TestUpdateNoticeOnlyAtATerminal(t *testing.T) {
+	tests := []struct {
+		name                           string
+		args                           []string
+		stdoutTerminal, stderrTerminal bool
+		cacheDir                       bool
+	}{
+		{"--json", []string{"--help", "--json"}, true, true, true},
+		{"stdout is a pipe", []string{"--help"}, false, true, true},
+		{"stderr is a pipe", []string{"--help"}, true, false, true},
+		{"no cache directory", []string{"--help"}, true, true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env, stderr := terminalEnv(t, func(string) string { return "" })
+			env.StdoutIsTerminal, env.StderrIsTerminal = tt.stdoutTerminal, tt.stderrTerminal
+			if !tt.cacheDir {
+				env.CacheDir = ""
+			}
+			if code := Run(context.Background(), tt.args, env); code != ExitOK {
+				t.Fatalf("exit code = %d", code)
+			}
+			if stderr.Len() != 0 {
+				t.Errorf("stderr = %q, want nothing", stderr)
+			}
+		})
 	}
 }

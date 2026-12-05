@@ -22,6 +22,11 @@ func newVersionCmd(a *app) *cobra.Command {
 			a.noNotice = true
 			b := a.env.Build
 			latest, err := a.updateChecker().Latest(cmd.Context())
+			// An interrupt isn't a failed check: it stops the command,
+			// as everywhere else.
+			if ctxErr := cmd.Context().Err(); ctxErr != nil {
+				return ctxErr
+			}
 			newer := err == nil && update.Newer(latest, b.Version)
 			if a.flags.json {
 				out := map[string]any{
