@@ -1,0 +1,27 @@
+# Wrong usage exits 2, says what was wrong on stderr, and prints nothing
+# on stdout.
+exits 2 vora --bogus
+stderr '^error: unknown flag: --bogus$'
+stderr '^Run vora --help for usage\.$'
+! stdout .
+
+exits 2 vora bogus
+stderr '^error: unknown command "bogus"$'
+! stdout .
+
+# No command: the usage on stderr, exit 2.
+exits 2 vora
+stderr 'Usage:'
+! stdout .
+
+# Help, with an example, goes to stdout.
+exits 0 vora --help
+stdout 'Usage:'
+stdout 'Examples:'
+stdout 'vora findings show'
+! stderr .
+
+# The version, stamped at build time.
+exits 0 vora --version
+stdout '^vora dev \(commit none, built unknown\)$'
+! stderr .

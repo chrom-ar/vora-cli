@@ -1,0 +1,78 @@
+# Releases (run by .github/workflows/release.yml when a v* tag is pushed).
+# Check locally with: make release-check (and make release-snapshot).
+version: 2
+
+project_name: vora
+
+before:
+  hooks:
+    - go mod tidy -diff
+
+builds:
+  - id: vora
+    main: ./cmd/vora
+    binary: vora
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.ShortCommit}} -X main.date={{.Date}}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: vora
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    # Stable names, so releases/latest/download/<name> always works.
+    name_template: "vora_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+nfpms:
+  - id: vora
+    package_name: vora
+    vendor: Chroma
+    homepage: https://github.com/chrom-ar/vora-cli
+    maintainer: Chroma <admin@chrom.ar>
+    description: "Use Vora from the terminal: scans and findings."
+    license: MIT
+    formats: [deb, rpm, apk]
+    file_name_template: "vora_{{ .Os }}_{{ .Arch }}{{ .ConventionalExtension }}"
+    bindir: /usr/bin
+
+homebrew_casks:
+  - name: vora
+    repository:
+      owner: chrom-ar
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    homepage: https://github.com/chrom-ar/vora-cli
+    description: "Use Vora from the terminal: scans and findings"
+    commit_author:
+      name: chroma-bot
+      email: admin@chrom.ar
+    hooks:
+      post:
+        # Release binaries are not notarized; let macOS run them.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/vora"]
+          end
+
+changelog:
+  # Release notes come from CHANGELOG.md, written for the people who use vora.
+  disable: true
+
+release:
+  github:
+    owner: chrom-ar
+    name: vora-cli
