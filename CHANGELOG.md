@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.1.0
 
 - `vora --help`, `vora --version` and `vora version`, which says whether
   a newer release is out and how to upgrade. At a terminal, `vora` says
