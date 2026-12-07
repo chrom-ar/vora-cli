@@ -177,7 +177,7 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 			}
 			repository := f.Repository.FullName
 			if f.Ref != "" {
-				repository += " on " + f.Ref
+				repository += " on " + api.Branch(f.Ref)
 			}
 			for _, line := range [][2]string{
 				{"Severity", f.Severity}, {"Status", status}, {"Category", f.Category}, {"CWE", f.CWE},

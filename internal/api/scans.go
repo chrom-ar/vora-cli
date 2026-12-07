@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 // Scan is one scan of a repository, as a list shows it; read on its own
@@ -45,6 +46,9 @@ func (s *Scan) Over() bool {
 	return false
 }
 
+// Branch is a ref as people name it: refs/heads/master is master.
+func Branch(ref string) string { return strings.TrimPrefix(ref, "refs/heads/") }
+
 // Target is what was scanned: the branch or tag, #<number> for a merge
 // request, or the first twelve characters of the commit.
 func (s *Scan) Target() string {
@@ -52,7 +56,7 @@ func (s *Scan) Target() string {
 	case s.PullRequest != nil:
 		return "#" + strconv.Itoa(s.PullRequest.Number)
 	case s.Ref != "":
-		return s.Ref
+		return Branch(s.Ref)
 	case len(s.HeadSHA) > 12:
 		return s.HeadSHA[:12]
 	case s.HeadSHA != "":

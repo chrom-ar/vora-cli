@@ -64,6 +64,7 @@ func TestScanTexts(t *testing.T) {
 		findingsNoHigh string
 	}{
 		{Scan{Status: "in_progress", Ref: "master", HeadSHA: "30d3c2944898"}, false, "master", "0", "0"},
+		{Scan{Status: "scanned", Ref: "refs/heads/master"}, true, "master", "0", "0"},
 		{Scan{Status: "scanned", Ref: "feat/export", PullRequest: &pr, FindingsCount: 12, BySeverity: map[string]int{"high": 2, "medium": 4, "low": 6, "info": 0}}, true, "#166", "12 (2 high)", "12"},
 		{Scan{Status: "failed", HeadSHA: "5e6f7a8b9c0d1e2f3a4b"}, true, "5e6f7a8b9c0d", "0", "0"},
 		{Scan{Status: "skipped"}, true, "", "0", "0"},
@@ -174,5 +175,13 @@ func TestFindingsAndChanges(t *testing.T) {
 	r, _, err := tr.ReopenFinding(context.Background(), "bf080ece-d648-451c-8efb-0cf6a305b16a")
 	if err != nil || r.Status != "open" || f.calls[4].Body != `{}` {
 		t.Fatalf("reopen = %+v, %s, %v", r, f.calls[4].Body, err)
+	}
+}
+
+func TestBranch(t *testing.T) {
+	for ref, want := range map[string]string{"master": "master", "refs/heads/feat/x": "feat/x", "": ""} {
+		if got := Branch(ref); got != want {
+			t.Errorf("Branch(%q) = %q, want %q", ref, got, want)
+		}
 	}
 }
