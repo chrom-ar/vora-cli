@@ -14,6 +14,7 @@ import (
 	"github.com/chrom-ar/vora-cli/internal/api"
 	"github.com/chrom-ar/vora-cli/internal/auth"
 	"github.com/chrom-ar/vora-cli/internal/channel"
+	"github.com/chrom-ar/vora-cli/internal/follow"
 	"github.com/chrom-ar/vora-cli/internal/render"
 	"github.com/chrom-ar/vora-cli/internal/target"
 )
@@ -51,6 +52,7 @@ func classify(err error) (int, string) {
 		se     silentError
 		ns     notSignedIn
 		sc     scanError
+		lost   *follow.AccessLostError
 		apiErr *api.Error
 	)
 	switch {
@@ -62,6 +64,8 @@ func classify(err error) (int, string) {
 		return ExitScan, sc.code
 	case errors.Is(err, channel.ErrRevoked):
 		return ExitAuth, "unauthorized"
+	case errors.As(err, &lost):
+		return ExitError, cmp.Or(lost.Code, "error")
 	case errors.As(err, &ue), errors.Is(err, target.ErrAmbiguous), errors.Is(err, target.ErrBadSlug):
 		return ExitUsage, "usage"
 	case errors.As(err, &ns):
@@ -95,9 +99,7 @@ func (a *app) hint(err error) string {
 	switch {
 	case errors.As(err, &ns):
 		return "run: vora login (or set VORA_TOKEN)"
-	case errors.Is(err, channel.ErrRevoked):
-		return "run: vora login"
-	case errors.Is(err, api.ErrUnauthorized):
+	case errors.Is(err, api.ErrUnauthorized), errors.Is(err, channel.ErrRevoked):
 		if a.session != nil && a.session.fromEnv {
 			return "this VORA_TOKEN was refused: check it, or unset it and run: vora login"
 		}
@@ -114,7 +116,7 @@ func (a *app) hint(err error) string {
 		return "only you can sign it, in the browser: " + render.Safe(apiErrOf(err).URL)
 	case apiErrWith(err, "protected_finding"):
 		return "only a person can change this finding: run vora login without --agent"
-	case apiErrWith(err, "forbidden") && a.forbidden != "" && a.tenant != nil:
+	case errCode(err) == "forbidden" && a.forbidden != "" && a.tenant != nil:
 		return "ask an admin of " + render.Safe(a.tenant.Org) + " to let you " + a.forbidden
 	}
 	return ""
@@ -177,4 +179,16 @@ func apiErrOf(err error) *api.Error {
 func apiErrWith(err error, code string) bool {
 	e := apiErrOf(err)
 	return e != nil && e.Code == code
+}
+
+// errCode is the code Vora gave an error, over REST or on the stream.
+func errCode(err error) string {
+	var lost *follow.AccessLostError
+	if errors.As(err, &lost) {
+		return lost.Code
+	}
+	if e := apiErrOf(err); e != nil {
+		return e.Code
+	}
+	return ""
 }

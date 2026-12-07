@@ -256,3 +256,24 @@ func TestRevokedWhileFollowing(t *testing.T) {
 		t.Errorf("a refused join: exit %d", code)
 	}
 }
+
+// A revoked VORA_TOKEN can't be helped by vora login.
+func TestRevokedEnvTokenHint(t *testing.T) {
+	a := &app{session: &session{fromEnv: true}}
+	if got := a.hint(&follow.AccessLostError{Code: "unauthorized"}); got != "this VORA_TOKEN was refused: check it, or unset it and run: vora login" {
+		t.Errorf("hint = %q", got)
+	}
+}
+
+// Lost access says why in its JSON code, and whom to ask.
+func TestAccessLostCodes(t *testing.T) {
+	for _, code := range []string{"forbidden", "not_found"} {
+		if got, kind := classify(&follow.AccessLostError{Code: code}); got != ExitError || kind != code {
+			t.Errorf("%s: classify = %d, %q", code, got, kind)
+		}
+	}
+	a := &app{tenant: &target.Tenant{Org: "acme"}, forbidden: "read findings"}
+	if got := a.hint(&follow.AccessLostError{Code: "forbidden"}); got != "ask an admin of acme to let you read findings" {
+		t.Errorf("hint = %q", got)
+	}
+}

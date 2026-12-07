@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -84,6 +85,7 @@ type run struct {
 	scans    []string
 	findings []string // id:status
 	retries  []time.Duration
+	restWait []time.Duration
 	dials    int
 }
 
@@ -155,6 +157,11 @@ func start(t *testing.T, url string, r *rest, change func(*follow.Options)) *run
 			out.mu.Lock()
 			defer out.mu.Unlock()
 			out.retries = append(out.retries, in)
+		},
+		RetryingREST: func(in time.Duration, _ error) {
+			out.mu.Lock()
+			defer out.mu.Unlock()
+			out.restWait = append(out.restWait, in)
 		},
 		Sleep: noSleep,
 	}
@@ -375,24 +382,26 @@ func TestGivesUpWhenTheStreamNeverOpens(t *testing.T) {
 	}
 }
 
-// A refused upgrade asks REST whether the token still works.
+// A refused upgrade asks REST at once whether the token still works:
+// a revoked one ends it, with no retry announced.
 func TestRefusedConnectionProbesREST(t *testing.T) {
 	noLeaks(t)
 	srv := channeltest.New(t, channeltest.Options{Token: "another"})
 	r := running()
 	out := start(t, srv.URL, r, func(o *follow.Options) {
-		o.Sleep = func(ctx context.Context, _ time.Duration) error {
+		dial := o.Dial
+		o.Dial = func(ctx context.Context, onPush func(channel.Push)) (*channel.Conn, error) {
 			r.mu.Lock()
 			r.scanErr = &api.Error{Status: http.StatusUnauthorized, Code: "unauthorized", Message: "revoked"}
 			r.mu.Unlock()
-			return ctx.Err()
+			return dial(ctx, onPush)
 		}
 	})
 	if _, err := out.result(); !errors.Is(err, api.ErrUnauthorized) {
 		t.Fatalf("err = %v", err)
 	}
-	if out.dials != 1 {
-		t.Errorf("dialed %d times, want once", out.dials)
+	if out.dials != 1 || len(out.retries) != 0 {
+		t.Errorf("dials %d, retries %v; want one dial and no retry", out.dials, out.retries)
 	}
 }
 
@@ -408,6 +417,9 @@ func TestRESTErrors(t *testing.T) {
 	push(t, srv, "ended", ended("scanned"))
 	if _, err := out.result(); err != nil {
 		t.Fatalf("err = %v", err)
+	}
+	if len(out.restWait) != 1 || len(out.retries) != 0 {
+		t.Errorf("REST waits %v, socket retries %v: a REST retry isn't a dropped stream", out.restWait, out.retries)
 	}
 
 	r = running()
@@ -481,7 +493,21 @@ func TestGivesUpOnADownVora(t *testing.T) {
 	if _, err := out.result(); !errors.Is(err, r.scanErr) {
 		t.Fatalf("err = %v", err)
 	}
-	if len(out.retries) != 4 {
-		t.Errorf("retries = %v, want 4", out.retries)
+	if len(out.restWait) != 4 || len(out.retries) != 0 {
+		t.Errorf("REST waits %v, socket retries %v; want 4 and none", out.restWait, out.retries)
+	}
+}
+
+// An ended push without its scan, while REST still says running, is an
+// error that says so.
+func TestEndedWithoutAScan(t *testing.T) {
+	noLeaks(t)
+	srv := channeltest.New(t, channeltest.Options{Token: token})
+	out := start(t, srv.URL, running(), nil)
+	waitJoins(t, srv, 1)
+	push(t, srv, "ended", map[string]any{})
+	_, err := out.result()
+	if err == nil || !strings.Contains(err.Error(), "isn't over") {
+		t.Fatalf("err = %v", err)
 	}
 }

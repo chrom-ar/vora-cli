@@ -79,10 +79,13 @@ func (a *app) followScan(ctx context.Context, tr *api.Tenant, scanID, failOn str
 		},
 		URL:     s.url,
 		Topic:   "scan:" + tr.Org + "/" + tr.Workspace + "/" + scanID,
-		Scan:    a.tellScan,
+		Scan:    a.scanTeller(),
 		Finding: a.tellFinding,
 		Reconnecting: func(in time.Duration, cause error) {
 			a.progress("The live stream dropped (%s); trying again in %s.", render.Safe(cause.Error()), in)
+		},
+		RetryingREST: func(in time.Duration, cause error) {
+			a.progress("Vora didn't answer (%s); trying again in %s.", render.Safe(cause.Error()), in)
 		},
 		Sleep: a.env.Sleep,
 	})
@@ -107,12 +110,20 @@ func (a *app) followScan(ctx context.Context, tr *api.Tenant, scanID, failOn str
 	return scanError{"scan_failed", "the scan ended as " + render.Safe(end.Status)}
 }
 
-func (a *app) tellScan(s api.Scan) {
-	if a.flags.json {
-		_ = a.event("scan", s.Raw)
-		return
+// scanTeller tells each scan event under --json, and otherwise each
+// change of the scan's status.
+func (a *app) scanTeller() func(api.Scan) {
+	said := ""
+	return func(s api.Scan) {
+		if a.flags.json {
+			_ = a.event("scan", s.Raw)
+			return
+		}
+		if s.Status != said {
+			said = s.Status
+			a.progress("Scan %s: %s.", shortID(s.ID), render.Safe(s.Status))
+		}
 	}
-	a.progress("Scan %s: %s.", shortID(s.ID), render.Safe(s.Status))
 }
 
 func (a *app) tellFinding(f api.Finding) {

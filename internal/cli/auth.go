@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/chrom-ar/vora-cli/internal/api"
 	"github.com/chrom-ar/vora-cli/internal/auth"
@@ -64,7 +65,9 @@ func newLoginCmd(a *app) *cobra.Command {
 			}
 			if err != nil {
 				// Not stored: the new token mustn't stay valid on the server either.
-				_ = c.RevokeToken(context.WithoutCancel(ctx))
+				rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), revokeTimeout)
+				_ = c.RevokeToken(rctx)
+				cancel()
 				return err
 			}
 			if previous != "" && previous != grant.Token {
@@ -238,3 +241,6 @@ func (a *app) clientName() string {
 	name := fmt.Sprintf("vora %s on %s", a.env.Build.Version, host)
 	return name[:min(len(name), 100)]
 }
+
+// revokeTimeout bounds revoking a token vora couldn't keep, after Ctrl-C.
+const revokeTimeout = 5 * time.Second

@@ -30,6 +30,10 @@ type liveVora struct {
 	scanError string
 	findings  []string
 	revoked   bool
+	// revokeAfter, when set, revokes the token once the scan has been
+	// read that many times.
+	revokeAfter int
+	scanReads   int
 }
 
 func newLiveVora(t *testing.T, socket channeltest.Options, findings ...string) *liveVora {
@@ -55,6 +59,12 @@ func (v *liveVora) serveREST(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.URL.Path {
 	case "/api/v1/orgs/acme/workspaces/produccion/scans/" + followedID:
+		v.scanReads++
+		if v.revokeAfter > 0 && v.scanReads > v.revokeAfter {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"error":{"code":"unauthorized","message":"The token was revoked."}}`)
+			return
+		}
 		errText, _ := json.Marshal(v.scanError)
 		fmt.Fprintf(w, `{"id":%q,"status":%q,"error":%s,"ref":"master","repository":{"id":"RepApi7Kq2Xp","full_name":"acme/api"},"findings_count":%d,"by_severity":{"high":%d,"medium":0,"low":0,"info":0}}`,
 			followedID, v.status, errText, len(v.findings), len(v.findings))
@@ -169,22 +179,38 @@ func TestFollowJSONLines(t *testing.T) {
 	}
 }
 
-// A revoked token: the socket refuses, REST says 401, exit 3 at once.
+// A revoked token: the socket refuses, REST says 401, exit 3 at once,
+// with no retry announced.
 func TestFollowRevoked(t *testing.T) {
 	v := newLiveVora(t, channeltest.Options{Token: "another"})
+	v.revokeAfter = 1
 	sleeps := 0
 	f := startFollow(t, v, func(ctx context.Context, _ time.Duration) error {
 		sleeps++
-		v.mu.Lock()
-		v.revoked = true
-		v.mu.Unlock()
 		return ctx.Err()
 	})
 	if code := f.exit(); code != ExitAuth {
 		t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
 	}
-	if !strings.Contains(f.stderr.String(), "run: vora login") || sleeps != 1 {
+	if !strings.Contains(f.stderr.String(), "run: vora login") || strings.Contains(f.stderr.String(), "trying again") || sleeps != 0 {
 		t.Errorf("sleeps %d; stderr = %q", sleeps, f.stderr.String())
+	}
+}
+
+// A status is said once, however often Vora pushes it.
+func TestStatusSaidOnChange(t *testing.T) {
+	v := newLiveVora(t, channeltest.Options{})
+	f := startFollow(t, v, instant)
+	joined(t, v)
+	pushRaw(t, v, "scan", `{"id":"`+followedID+`","status":"in_progress"}`)
+	pushRaw(t, v, "scan", `{"id":"`+followedID+`","status":"in_progress"}`)
+	v.set("scanned", "")
+	pushRaw(t, v, "ended", `{"scan":{"id":"`+followedID+`","status":"scanned"}}`)
+	if code := f.exit(); code != ExitOK {
+		t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
+	}
+	if n := strings.Count(f.stderr.String(), "Scan 0f81d935: in_progress."); n != 1 {
+		t.Errorf("said %d times; stderr = %q", n, f.stderr.String())
 	}
 }
 

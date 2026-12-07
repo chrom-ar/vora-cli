@@ -99,12 +99,14 @@ const noOrganizations = `{"user":` + ada + `,"token":{"name":"laptop","access":"
 // each token whose revocation was asked.
 type fakeLogin struct {
 	*httptest.Server
-	tokens  []string
-	me      string
-	onMe    func(*http.Request) // Called as /me is asked, before it answers.
-	other   string
-	mu      sync.Mutex
-	revoked []string
+	tokens []string
+	me     string
+	onMe   func(*http.Request) // Called as /me is asked, before it answers.
+	// onRevoke is called as a revoke is asked, before it answers.
+	onRevoke func(*http.Request)
+	other    string
+	mu       sync.Mutex
+	revoked  []string
 }
 
 func newFakeLogin(t *testing.T, me string, tokens ...string) *fakeLogin {
@@ -127,6 +129,9 @@ func newFakeLogin(t *testing.T, me string, tokens ...string) *fakeLogin {
 			}
 			_, _ = io.WriteString(w, f.me)
 		case "/api/v1/me/token":
+			if f.onRevoke != nil {
+				f.onRevoke(r)
+			}
 			f.mu.Lock()
 			f.revoked = append(f.revoked, r.Header.Get("Authorization"))
 			f.mu.Unlock()
@@ -198,6 +203,32 @@ func TestLoginInterruptedRevokesTheToken(t *testing.T) {
 	Run(ctx, []string{"login", "--url", f.URL}, loginEnv(t, f))
 	if want := []string{"Bearer vorap_test_token"}; !slices.Equal(f.revocations(), want) {
 		t.Errorf("revoked %q, want %q", f.revocations(), want)
+	}
+}
+
+// After Ctrl-C, a Vora that doesn't answer the revoke isn't waited on for
+// long.
+func TestInterruptedLoginDoesNotWaitLong(t *testing.T) {
+	t.Parallel()
+	f := newFakeLogin(t, noOrganizations, "vorap_test_token")
+	hang := make(chan struct{})
+	t.Cleanup(func() { close(hang) })
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	f.onMe = func(r *http.Request) {
+		cancel()
+		<-r.Context().Done()
+	}
+	f.onRevoke = func(r *http.Request) {
+		select {
+		case <-hang:
+		case <-r.Context().Done():
+		}
+	}
+	begun := time.Now()
+	Run(ctx, []string{"login", "--url", f.URL}, loginEnv(t, f))
+	if took := time.Since(begun); took > revokeTimeout+2*time.Second {
+		t.Errorf("took %s", took)
 	}
 }
 

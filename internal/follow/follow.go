@@ -98,6 +98,9 @@ type Options struct {
 	// Reconnecting, when set, is told the socket dropped or couldn't
 	// open, why, and how long until the next try.
 	Reconnecting func(in time.Duration, cause error)
+	// RetryingREST, when set, is told a REST call failed, why, and how long
+	// until the next try.
+	RetryingREST func(in time.Duration, cause error)
 	// Sleep waits between tries; nil is api.Sleep.
 	Sleep func(ctx context.Context, d time.Duration) error
 }
@@ -161,6 +164,17 @@ func (f *follower) run(ctx context.Context) (*api.Scan, error) {
 		if !retry {
 			return res, err
 		}
+		if !opened {
+			// A refused or failed connect may be a revoked token, or the
+			// scan may have ended meanwhile: REST says, before any wait.
+			s, perr := f.o.REST.Scan(ctx)
+			if perr != nil && !passing(perr) {
+				return nil, perr
+			}
+			if perr == nil && s.Over() {
+				return f.finish(ctx, s)
+			}
+		}
 		if opened {
 			everOpened, attempts, backoff = true, 0, time.Second
 		} else if !everOpened {
@@ -176,17 +190,6 @@ func (f *follower) run(ctx context.Context) (*api.Scan, error) {
 			return nil, err
 		}
 		backoff = min(backoff*2, backoffMax)
-		if !opened {
-			// A refused or failed connect may be a revoked token, or the
-			// scan may have ended meanwhile: REST says.
-			s, err := f.o.REST.Scan(ctx)
-			if err != nil && !passing(err) {
-				return nil, err
-			}
-			if err == nil && s.Over() {
-				return f.finish(ctx, s)
-			}
-		}
 	}
 }
 
@@ -209,8 +212,8 @@ func (f *follower) retryREST(ctx context.Context, call func() error) error {
 		if err == nil || !passing(err) || attempt >= maxFirstAttempts {
 			return err
 		}
-		if f.o.Reconnecting != nil {
-			f.o.Reconnecting(backoff, err)
+		if f.o.RetryingREST != nil {
+			f.o.RetryingREST(backoff, err)
 		}
 		if err := f.o.Sleep(ctx, backoff); err != nil {
 			return err
@@ -258,7 +261,7 @@ func (f *follower) tellScan(s api.Scan) {
 
 // finish reads the scan and its findings over REST once more after
 // ended, and returns the scan as it ended: REST's, unless REST doesn't
-// know it ended yet.
+// know it ended yet; then the pushed one, if it says how.
 func (f *follower) finish(ctx context.Context, pushed *api.Scan) (*api.Scan, error) {
 	s, err := f.readScan(ctx)
 	if err != nil {
@@ -268,6 +271,9 @@ func (f *follower) finish(ctx context.Context, pushed *api.Scan) (*api.Scan, err
 		return nil, err
 	}
 	if !s.Over() {
+		if pushed.Status == "" {
+			return nil, errors.New("follow: Vora ended the stream, but the scan isn't over")
+		}
 		s = pushed
 	}
 	if s.Status != f.lastStatus {
