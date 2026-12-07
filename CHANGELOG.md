@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.2.0
 
 - `vora findings fixed <id> --ref <branch>` (or `--sha <commit>`): did
   that branch's or commit's latest scan fix the finding? Exit 0 fixed, 4
