@@ -1,0 +1,39 @@
+{
+  "request": {
+    "body": {
+      "ref": "master",
+      "repository_id": "RepApi7Kq2Xp"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "base_sha": null,
+      "by_severity": {
+        "high": 0,
+        "info": 0,
+        "low": 0,
+        "medium": 0
+      },
+      "completed_at": null,
+      "findings_count": 0,
+      "head_sha": "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f",
+      "id": "ab12cd34-5678-4ef9-8a01-23456789abcd",
+      "private": false,
+      "pull_request": null,
+      "ref": "master",
+      "repository": {
+        "full_name": "acme/api",
+        "id": "RepApi7Kq2Xp"
+      },
+      "started_at": "2026-12-05T12:00:00Z",
+      "status": "in_progress",
+      "target_kind": "schedule",
+      "web_url": "http://vora.test/scans/ab12cd34-5678-4ef9-8a01-23456789abcd"
+    },
+    "headers": {},
+    "status": 202
+  }
+}

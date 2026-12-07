@@ -1,0 +1,107 @@
+# vora login: the device flow. The code and URL go to stderr, the device
+# code never shows, and the token is stored (in a file here: tests have
+# no keychain).
+fake-vora login.device.ok login.token.pending login.token.slow_down login.token.ok me.two_orgs me.token.delete.ok
+exits 0 vora login
+stdout '^Signed in to http://127\.0\.0\.1:\d+ as ana@acme\.example \(token "laptop", write access\)\.$'
+stderr '^First copy your one-time code: KQXM-WTRD$'
+stderr '^You''re in 2 organizations\. Pick one: vora use <org>/<workspace>$'
+stderr '^Then open http://127\.0\.0\.1:\d+/users/settings/device and enter it\.$'
+stderr 'No keychain found: the token is kept in .*tokens\.json, readable only by you\.'
+! stderr dc_test_device_code
+! stdout vorap_
+! stderr vorap_
+! exists browser.log
+grep vorap_test_token_collected config/vora/tokens.json
+grep '"url": "http://127' config/vora/config.json
+
+# Signed in: whoami works without VORA_URL, from the config.
+env VORA_URL=
+exits 0 vora whoami
+stdout '^ana@acme\.example on http://127\.0\.0\.1:\d+$'
+stdout '^Token "laptop": write access$'
+stdout '^ORGANIZATION  NAME    ROLE$'
+stdout '^acme          Acme    member$'
+stdout '^globex        Globex  admin$'
+! stderr .
+
+# --json prints /me as is.
+exits 0 vora whoami --json
+stdout '"organizations": \['
+stdout '"access": "write"'
+
+# logout revokes the token and forgets it.
+exits 0 vora logout
+stdout '^Signed out of http://127\.0\.0\.1:\d+\.$'
+! grep vorap_test_token_collected config/vora/tokens.json
+
+# And still forgets it when Vora no longer knows the token.
+fake-vora login.device.ok login.token.ok me.two_orgs me.token.delete.unauthorized
+exits 0 vora login
+stdout '^Signed in to '
+exits 0 vora logout
+stdout '^Signed out of http://127\.0\.0\.1:\d+\.$'
+! stderr .
+! grep vorap_test_token_collected config/vora/tokens.json
+
+# logout still forgets a token Vora fails to revoke, and says so.
+fake-vora login.device.ok login.token.ok me.two_orgs me.token.delete.fails
+exits 0 vora login
+stdout '^Signed in to '
+exits 0 vora logout
+stdout '^Signed out of http://127\.0\.0\.1:\d+\.$'
+stderr '^warning: couldn''t revoke the token on http://127\.0\.0\.1:\d+ \(Something went wrong\.\); it may still be valid: revoke it in Vora''s settings, under Personal tokens\.$'
+! grep vorap_test_token_collected config/vora/tokens.json
+
+exits 0 vora logout
+stdout '^Not signed in to http://127\.0\.0\.1:\d+\.$'
+
+exits 3 vora whoami
+stderr '^error: not signed in to http://127\.0\.0\.1:\d+\.$'
+stderr '^run: vora login \(or set VORA_TOKEN\)$'
+! stdout .
+
+# VORA_TOKEN wins, and whoami says so.
+fake-vora me.narrowed
+env VORA_TOKEN=vorap_test_token_narrowed
+exits 0 vora whoami
+stdout '^Token "acme" from VORA_TOKEN: write access, only acme$'
+
+# logout with VORA_TOKEN set is a usage error, and calls nothing: the
+# fake Vora that answers it serves no /me and no revocation.
+fake-vora orgs.list.ok
+exits 2 vora logout
+stderr 'VORA_TOKEN is set'
+
+# A rejected token exits 3 with Vora's message, and a hint for where the
+# token came from.
+fake-vora me.unauthorized
+env VORA_TOKEN=vorap_test_revoked
+exits 3 vora whoami
+stderr '^error: Sign in with a personal token\.$'
+stderr '^this VORA_TOKEN was refused: check it, or unset it and run: vora login$'
+! stderr vorap_test_revoked
+
+# Under --json, the error is one JSON object on stderr.
+exits 3 vora whoami --json
+stderr '^\{"error":\{"code":"unauthorized","message":"Sign in with a personal token\."\}\}$'
+! stdout .
+
+# With VORA_TOKEN set, login still stores the token, and says the variable wins.
+fake-vora login.device.ok login.token.ok me.ok
+env VORA_TOKEN=vorap_test_env
+exits 0 vora login
+stdout '^Signed in to '
+stderr '^warning: VORA_TOKEN is set, and it wins over the token just stored$'
+
+# --lang must be en or es.
+exits 2 vora whoami --lang fr
+stderr 'unknown language "fr": use en or es'
+
+# A flag the command doesn't take is a usage error.
+exits 2 vora whoami --markdown
+stderr 'unknown flag: --markdown'
+
+# A bad --url is a usage error.
+exits 2 vora whoami --url ftp://x
+stderr 'invalid Vora URL'

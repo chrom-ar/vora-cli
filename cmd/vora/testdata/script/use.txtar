@@ -1,0 +1,46 @@
+# vora use: a default organization and workspace for this Vora.
+env VORA_TOKEN=vorap_test_token_laptop
+fake-vora orgs.show.ok workspace.show.ok orgs.show.not_found workspace.show.not_found me.ok
+
+exits 0 vora use
+stdout '^No default on http://127\.0\.0\.1:\d+\.$'
+stderr 'vora use <org>\[/<workspace>\]$'
+
+# Both are checked against Vora, then stored.
+exits 0 vora use acme/produccion
+stdout '^Commands on http://127\.0\.0\.1:\d+ now use acme/produccion\.$'
+stderr '--org, --workspace, VORA_ORG and VORA_WORKSPACE still win\.'
+grep '"workspace": "produccion"' config/vora/config.json
+
+exits 0 vora use
+stdout '^acme/produccion$'
+
+exits 0 vora whoami
+stdout '^Default: acme/produccion$'
+
+# Only the organization: the default workspace is forgotten.
+exits 0 vora use acme
+stdout '^Commands on http://127\.0\.0\.1:\d+ now use acme\.$'
+! grep '"workspace"' config/vora/config.json
+
+# A workspace this token can't see isn't stored: the default stays.
+exits 1 vora use acme/nope
+stderr '^error: That doesn''t exist, or you can''t see it\.$'
+grep '"org": "acme"' config/vora/config.json
+
+# Neither is an unknown organization.
+exits 1 vora use nope/produccion
+stderr '^error: That doesn''t exist, or you can''t see it\.$'
+
+# Slugs only.
+exits 2 vora use acme/produccion/x
+stderr 'expected <org> or <org>/<workspace>'
+exits 2 vora use acme/
+stderr 'expected <org> or <org>/<workspace>'
+
+exits 0 vora use --clear
+stdout '^No default on'
+! grep acme config/vora/config.json
+
+exits 2 vora use --clear acme
+stderr '--clear takes no argument'

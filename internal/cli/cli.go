@@ -12,11 +12,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/chrom-ar/vora-cli/internal/auth"
 	"github.com/chrom-ar/vora-cli/internal/update"
 )
 
@@ -35,6 +37,14 @@ type Env struct {
 	Stdin  io.Reader
 	Getenv func(string) string
 	Build  Build
+
+	ConfigDir   string       // The platform's user config directory; vora uses ConfigDir/vora.
+	Keyring     auth.Keyring // nil: tokens go to a file.
+	OpenBrowser func(url string) error
+	Hostname    func() (string, error)
+	Location    *time.Location // Where times are shown for people; nil is time.Local.
+	// Sleep waits between retries and polls; tests make it instant.
+	Sleep func(context.Context, time.Duration) error
 
 	HTTPClient *http.Client
 	Now        func() time.Time
@@ -80,21 +90,26 @@ func withDefaults(env Env) Env {
 	if env.HTTPClient == nil {
 		env.HTTPClient = &http.Client{}
 	}
+	if env.OpenBrowser == nil {
+		env.OpenBrowser = func(string) error { return nil }
+	}
+	if env.Hostname == nil {
+		env.Hostname = func() (string, error) { return "unknown", nil }
+	}
 	if env.Now == nil {
 		env.Now = time.Now
 	}
 	return env
 }
 
-const rootLong = `vora uses Vora from the terminal: the scans of your code, what
-they found, and following a scan live. For people, their coding
-agents and CI.
+const rootLong = `vora uses Vora from the terminal: the scans of your code and
+what they found. For people, their coding agents and CI.
 
 Output is for people by default; --json prints Vora's JSON as is.
 
 Which organization and workspace: --org and --workspace (or VORA_ORG
-and VORA_WORKSPACE). Credentials: VORA_TOKEN, else the token vora
-login stored.
+and VORA_WORKSPACE), else the default from vora use, else the only
+one. Credentials: VORA_TOKEN, else the token vora login stored.
 
 Exit codes: 0 done, 1 Vora refused or failed, 2 wrong usage, 3 not
 signed in, a rejected or revoked token, or a read-only token asked to
@@ -106,10 +121,11 @@ func newRootCmd(a *app) *cobra.Command {
 		Short: "Use Vora from the terminal",
 		Long:  rootLong,
 		Example: "  vora login\n" +
-			"  vora scans start acme/api --ref feat/export\n" +
-			"  vora scans follow\n" +
+			"  vora orgs list\n" +
+			"  vora use acme/api\n" +
+			"  vora scans start acme/api --ref master\n" +
 			"  vora findings list --severity high\n" +
-			"  vora findings show",
+			"  vora findings show 3f1c9a52 --json",
 		Version: fmt.Sprintf("%s (commit %s, built %s)",
 			a.env.Build.Version, a.env.Build.Commit, a.env.Build.Date),
 		SilenceErrors: true,
@@ -141,7 +157,7 @@ func newRootCmd(a *app) *cobra.Command {
 	})
 
 	f := root.PersistentFlags()
-	f.StringVar(&a.flags.url, "url", "", "the Vora to use (or $VORA_URL; default: https://app.vora.chrom.ar)")
+	f.StringVar(&a.flags.url, "url", "", "the Vora to use (or $VORA_URL; default: the last login, else https://app.vora.chrom.ar)")
 	f.StringVar(&a.flags.org, "org", "", "the organization (or $VORA_ORG)")
 	f.StringVar(&a.flags.workspace, "workspace", "", "the workspace (or $VORA_WORKSPACE)")
 	f.BoolVar(&a.flags.json, "json", false, "print Vora's JSON as is")
@@ -151,7 +167,24 @@ func newRootCmd(a *app) *cobra.Command {
 	f.BoolVarP(&a.flags.verbose, "verbose", "v", false, "requests and timings on stderr (or $VORA_DEBUG=1)")
 	f.BoolVar(&a.flags.noColor, "no-color", false, "no colours (or $NO_COLOR)")
 
-	root.AddCommand(newVersionCmd(a))
+	root.AddGroup(
+		&cobra.Group{ID: "start", Title: "Signing in:"},
+		&cobra.Group{ID: "places", Title: "Organizations and workspaces:"},
+		&cobra.Group{ID: "work", Title: "Scans and findings:"},
+		&cobra.Group{ID: "more", Title: "More:"},
+	)
+	add := func(group string, cmds ...*cobra.Command) {
+		for _, c := range cmds {
+			c.GroupID = group
+			root.AddCommand(c)
+		}
+	}
+	add("start", newLoginCmd(a), newLogoutCmd(a), newWhoamiCmd(a), newUseCmd(a))
+	add("places", newOrgsCmd(a), newWorkspacesCmd(a))
+	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a))
+	add("more", newVersionCmd(a))
+	root.SetHelpCommandGroupID("more")
+	root.SetCompletionCommandGroupID("more")
 
 	return root
 }
@@ -203,4 +236,67 @@ func (a *app) upgradeHint() string {
 			return err == nil
 		},
 	})
+}
+
+// argsBetween wants min to max arguments, named in usage.
+func argsBetween(minN, maxN int) cobra.PositionalArgs { //nolint:unparam // A general helper: every command so far takes one argument at most.
+	return func(cmd *cobra.Command, args []string) error {
+		if len(args) < minN {
+			return usageError{fmt.Errorf("missing arguments: vora %s %s", parentPath(cmd), strings.TrimPrefix(cmd.Use, cmd.Name()+" "))}
+		}
+		if len(args) > maxN {
+			return usageError{fmt.Errorf("unexpected arguments: %s", strings.Join(args[maxN:], " "))}
+		}
+		return nil
+	}
+}
+
+// parentPath is the command's path without "vora".
+func parentPath(cmd *cobra.Command) string {
+	return strings.TrimPrefix(cmd.CommandPath(), cmd.Root().Name()+" ")
+}
+
+// group is a command that only holds others: run alone, it says which
+// action it needs, as a usage mistake.
+func group(use, short, example string, subs ...*cobra.Command) *cobra.Command {
+	c := &cobra.Command{
+		Use:     use,
+		Short:   short,
+		Example: example,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return usageError{fmt.Errorf("unknown action %q for %s (use %s)", args[0], cmd.Name(), actions(cmd))}
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			return usageError{fmt.Errorf("%s needs an action: %s", cmd.Name(), actions(cmd))}
+		},
+	}
+	c.AddCommand(subs...)
+	return c
+}
+
+// actions is a command's subcommands' names, comma-separated.
+func actions(cmd *cobra.Command) string {
+	var names []string
+	for _, s := range cmd.Commands() {
+		if s.IsAvailableCommand() {
+			names = append(names, s.Name())
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
+// oneOf is a usage error unless value is one of allowed.
+func oneOf(what, value string, allowed ...string) error {
+	if value == "" || slices.Contains(allowed, value) {
+		return nil
+	}
+	return unknown(what, value, allowed)
+}
+
+func unknown(what, value string, allowed []string) error {
+	return usageError{fmt.Errorf("unknown %s %q: use %s or %s", what, value,
+		strings.Join(allowed[:len(allowed)-1], ", "), allowed[len(allowed)-1])}
 }

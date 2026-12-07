@@ -1,0 +1,51 @@
+# vora findings list: the open ones by default, in Vora's order.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+fake-vora findings.list.open findings.list.high findings.list.empty
+exits 0 vora findings list
+stdout '^ID        SEVERITY  STATUS  REPOSITORY  LOCATION             TITLE$'
+stdout '^ef4100fb  info      open    acme/api    lib/auth\.ex:14       Log line leaks a token$'
+stdout '^c238366c  low       open    acme/api    lib/auth\.ex:14       Missing role check$'
+stdout '^3f1c9a52  high      open    acme/api    lib/app/shell\.ex:12  User input reaches a shell$'
+! stderr .
+
+exits 0 vora findings list --json
+stdout '"id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"'
+stdout '"next_cursor": null'
+
+# A level means that one and those above.
+exits 0 vora findings list --severity high
+stdout '^3f1c9a52  high      open    acme/api    lib/app/shell\.ex:12  User input reaches a shell$'
+! stdout ef4100fb
+
+# Every status, when asked.
+fake-vora findings.list.ok
+exits 0 vora findings list --status all
+stdout '^bf080ece  high      dismissed  acme/api    lib/auth\.ex:14       Old key in a test$'
+
+# An unknown value is a usage error; Vora isn't asked.
+exits 2 vora findings list --severity huge
+stderr 'unknown severity "huge": use high, medium, low or info'
+exits 2 vora findings list --status nope
+stderr 'unknown status "nope": use open, acknowledged, dismissed, fixed, likely_fixed, actionable or all'
+exits 2 vora findings list --category nope
+stderr 'unknown category "nope": use credentials, weak_crypto, injection, auth, logic, agent_manipulation or other'
+
+# None.
+fake-vora findings.list.empty
+exits 0 vora findings list --status fixed
+stdout '^No fixed findings\.$'
+
+# By repository, by name, and by scan.
+fake-vora repositories.search_api findings.list.by_repo repositories.search_none
+exits 0 vora findings list --repo acme/api --scan $URL/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^3f1c9a52  high      open    acme/api    lib/app/shell\.ex:12  User input reaches a shell$'
+
+# A repository that isn't there.
+exits 1 vora findings list --repo acme/nothing
+stderr '^error: no repository named "acme/nothing" in this workspace: run vora repos list$'
+
+# findings alone needs an action.
+exits 2 vora findings
+stderr '^error: findings needs an action: accept, dismiss, list, reopen, show$'

@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/login/device",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many requests. Try again in 30 seconds."
+      }
+    },
+    "headers": {
+      "retry-after": "30"
+    },
+    "status": 429
+  }
+}

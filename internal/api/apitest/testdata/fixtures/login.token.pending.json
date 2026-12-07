@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": {
+      "device_code": "dc_test_device_code"
+    },
+    "method": "POST",
+    "path": "/api/v1/login/token",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": "authorization_pending"
+    },
+    "headers": {},
+    "status": 400
+  }
+}

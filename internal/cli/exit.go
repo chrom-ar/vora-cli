@@ -1,10 +1,20 @@
 package cli
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+
+	"github.com/chrom-ar/vora-cli/internal/api"
+	"github.com/chrom-ar/vora-cli/internal/auth"
+	"github.com/chrom-ar/vora-cli/internal/render"
+	"github.com/chrom-ar/vora-cli/internal/target"
 )
 
 // Exit codes. They are a public contract: scripts and agents branch
@@ -29,16 +39,32 @@ func (e silentError) Error() string { return fmt.Sprintf("exit %d", e.code) }
 
 func classify(err error) (int, string) {
 	var (
-		ue usageError
-		se silentError
+		ue     usageError
+		se     silentError
+		ns     notSignedIn
+		apiErr *api.Error
 	)
 	switch {
 	case err == nil:
 		return ExitOK, ""
 	case errors.As(err, &se):
 		return se.code, ""
-	case errors.As(err, &ue):
+	case errors.As(err, &ue), errors.Is(err, target.ErrAmbiguous), errors.Is(err, target.ErrBadSlug):
 		return ExitUsage, "usage"
+	case errors.As(err, &ns):
+		return ExitAuth, "unauthorized"
+	case errors.Is(err, auth.ErrDenied):
+		return ExitAuth, "access_denied"
+	case errors.Is(err, auth.ErrExpired):
+		return ExitAuth, "expired_token"
+	case errors.As(err, &apiErr):
+		switch {
+		case apiErr.Status == http.StatusUnauthorized, apiErr.Code == "read_only":
+			return ExitAuth, cmp.Or(apiErr.Code, "unauthorized")
+		case apiErr.Status == http.StatusBadRequest:
+			return ExitUsage, cmp.Or(apiErr.Code, "invalid")
+		}
+		return ExitError, cmp.Or(apiErr.Code, "error")
 	case errors.Is(err, context.Canceled):
 		return ExitError, "interrupted"
 	}
@@ -50,6 +76,35 @@ func exitCode(err error) int {
 	return code
 }
 
+// hint is what to do next, when there's something to say.
+func (a *app) hint(err error) string {
+	var ns notSignedIn
+	switch {
+	case errors.As(err, &ns):
+		return "run: vora login (or set VORA_TOKEN)"
+	case errors.Is(err, api.ErrUnauthorized):
+		if a.session != nil && a.session.fromEnv {
+			return "this VORA_TOKEN was refused: check it, or unset it and run: vora login"
+		}
+		return "run: vora login"
+	case errors.Is(err, api.ErrNotFound) && a.chooser != nil && !a.namesOne:
+		if org, fromDefault := a.chooser.Resolved(); fromDefault {
+			return org + " is the default set with vora use; if this token can't see it: vora use <org>"
+		}
+	case errors.Is(err, api.ErrReadOnly):
+		return "this token is read-only; create one with write access, or run: vora login"
+	case apiErrWith(err, "scan_in_progress") && apiErrOf(err).ScanID != "":
+		return "it's already running: vora scans show " + apiErrOf(err).ScanID
+	case apiErrWith(err, "signature_required") && apiErrOf(err).URL != "":
+		return "only you can sign it, in the browser: " + render.Safe(apiErrOf(err).URL)
+	case apiErrWith(err, "protected_finding"):
+		return "only a person can change this finding: run vora login without --agent"
+	case apiErrWith(err, "forbidden") && a.forbidden != "" && a.tenant != nil:
+		return "ask an admin of " + a.tenant.Org + " to let you " + a.forbidden
+	}
+	return ""
+}
+
 // reportError writes err to stderr: "error:" lines, or one JSON object
 // under --json.
 func (a *app) reportError(err error) {
@@ -57,14 +112,45 @@ func (a *app) reportError(err error) {
 	if kind == "" || errors.Is(err, context.Canceled) {
 		return
 	}
+	var apiErr *api.Error
+	fields := map[string][]string{}
+	if errors.As(err, &apiErr) {
+		fields = apiErr.Fields
+	}
+	msg := render.Safe(err.Error())
 	w := a.env.Stderr
 	if a.flags.json {
-		b, _ := json.Marshal(map[string]any{"error": map[string]any{"code": kind, "message": err.Error()}})
+		e := map[string]any{"code": kind, "message": msg}
+		if len(fields) > 0 {
+			e["fields"] = fields
+		}
+		if apiErr != nil && apiErr.URL != "" {
+			e["url"] = render.Safe(apiErr.URL)
+		}
+		b, _ := json.Marshal(map[string]any{"error": e})
 		fmt.Fprintf(w, "%s\n", b)
 		return
 	}
-	fmt.Fprintf(w, "error: %s\n", err)
-	if code == ExitUsage {
+	fmt.Fprintf(w, "error: %s\n", msg)
+	for _, name := range slices.Sorted(maps.Keys(fields)) {
+		fmt.Fprintf(w, "  %s: %s\n", render.Safe(name), render.Safe(strings.Join(fields[name], ", ")))
+	}
+	if h := a.hint(err); h != "" {
+		fmt.Fprintln(w, h)
+	}
+	var ue usageError
+	if code == ExitUsage && (errors.As(err, &ue) || errors.Is(err, target.ErrAmbiguous) || errors.Is(err, target.ErrBadSlug)) {
 		fmt.Fprintln(w, "Run vora --help for usage.")
 	}
+}
+
+func apiErrOf(err error) *api.Error {
+	var e *api.Error
+	errors.As(err, &e)
+	return e
+}
+
+func apiErrWith(err error, code string) bool {
+	e := apiErrOf(err)
+	return e != nil && e.Code == code
 }

@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "reason": "Sanitized first"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/dismiss",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "reason_code": [
+            "Give a reason code."
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

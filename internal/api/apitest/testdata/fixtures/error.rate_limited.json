@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "rate_limited",
+        "message": "Too many requests. Try again in 60 seconds."
+      }
+    },
+    "headers": {
+      "retry-after": "60"
+    },
+    "status": 429
+  }
+}

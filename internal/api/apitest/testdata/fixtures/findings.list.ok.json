@@ -1,0 +1,121 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "category": "other",
+          "file_path": "lib/auth.ex",
+          "first_seen_scan_id": null,
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "ef4100fb-d25c-4b63-a58b-89f3a971d751",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "last_seen_scan_id": null,
+          "line_end": 14,
+          "line_start": 14,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "repository_id": "RepApi7Kq2Xp",
+          "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "severity": "info",
+          "status": "open",
+          "status_changed_at": null,
+          "status_reason": null,
+          "status_reason_code": null,
+          "target_kind": "push",
+          "title": "Log line leaks a token",
+          "web_url": "http://vora.test/findings/ef4100fb-d25c-4b63-a58b-89f3a971d751"
+        },
+        {
+          "category": "auth",
+          "file_path": "lib/auth.ex",
+          "first_seen_scan_id": null,
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "c238366c-b596-4e73-9e72-f712d017d107",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "last_seen_scan_id": null,
+          "line_end": 14,
+          "line_start": 14,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "repository_id": "RepApi7Kq2Xp",
+          "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "severity": "low",
+          "status": "open",
+          "status_changed_at": null,
+          "status_reason": null,
+          "status_reason_code": null,
+          "target_kind": "push",
+          "title": "Missing role check",
+          "web_url": "http://vora.test/findings/c238366c-b596-4e73-9e72-f712d017d107"
+        },
+        {
+          "category": "credentials",
+          "file_path": "lib/auth.ex",
+          "first_seen_scan_id": null,
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "bf080ece-d648-451c-8efb-0cf6a305b16a",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "last_seen_scan_id": null,
+          "line_end": 14,
+          "line_start": 14,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "repository_id": "RepApi7Kq2Xp",
+          "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "severity": "high",
+          "status": "dismissed",
+          "status_changed_at": "2026-12-05T12:00:00Z",
+          "status_reason": "Noise",
+          "status_reason_code": "false_positive",
+          "target_kind": "push",
+          "title": "Old key in a test",
+          "web_url": "http://vora.test/findings/bf080ece-d648-451c-8efb-0cf6a305b16a"
+        },
+        {
+          "category": "injection",
+          "file_path": "lib/app/shell.ex",
+          "first_seen_scan_id": null,
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "last_seen_scan_id": null,
+          "line_end": 14,
+          "line_start": 12,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "repository_id": "RepApi7Kq2Xp",
+          "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "severity": "high",
+          "status": "open",
+          "status_changed_at": null,
+          "status_reason": null,
+          "status_reason_code": null,
+          "target_kind": "push",
+          "title": "User input reaches a shell",
+          "web_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

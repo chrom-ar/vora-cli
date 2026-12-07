@@ -1,0 +1,71 @@
+# vora scans start: a scan of a branch, a commit or a merge request. It
+# doesn't ask. (--follow and --fail-on come with following a scan.)
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+fake-vora repositories.search_api scans.start.ok
+exits 0 vora scans start acme/api --ref master
+stdout '^Started scan ab12cd34 of acme/api on master\.$'
+stderr '^Watch it: vora scans follow ab12cd34-5678-4ef9-8a01-23456789abcd$'
+
+exits 0 vora scans start acme/api --ref master --quiet
+stdout '^Started scan ab12cd34 of acme/api on master\.$'
+! stderr .
+
+exits 0 vora scans start acme/api --ref master --json
+stdout '"id": "ab12cd34-5678-4ef9-8a01-23456789abcd"'
+! stderr .
+
+# A commit, a merge request, and a repository by its id.
+fake-vora repositories.search_api scans.start.commit scans.start.merge_request scans.start.ok
+exits 0 vora scans start acme/api --sha 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
+stdout '^Started scan ab12cd34 of acme/api on commit 5e6f7a8b9c0d\.$'
+exits 0 vora scans start acme/api --pr 166
+stdout '^Started scan ab12cd34 of acme/api on #166\.$'
+exits 0 vora scans start RepApi7Kq2Xp --ref master
+stdout '^Started scan ab12cd34 of acme/api on master\.$'
+
+# One target, and a well-formed commit.
+exits 2 vora scans start acme/api
+stderr 'pass one of --ref, --sha or --pr'
+exits 2 vora scans start acme/api --ref master --pr 166
+stderr 'pass one of --ref, --sha or --pr'
+exits 2 vora scans start acme/api --sha abc
+stderr '--sha wants 40 hexadecimal characters'
+exits 2 vora scans start acme/api --pr 0
+stderr '--pr wants a merge request number'
+
+# A repository that isn't there.
+fake-vora repositories.search_none
+exits 1 vora scans start acme/nothing --ref master
+stderr '^error: no repository named "acme/nothing" in this workspace: run vora repos list$'
+
+# Already running: vora says which scan.
+fake-vora repositories.search_api scans.start.in_progress
+exits 1 vora scans start acme/api --sha 30d3c2944898c9bb64c51ea4c2b1bc0a2598334f
+stderr '^error: A scan of that commit is already queued or running\.$'
+stderr '^it''s already running: vora scans show 71992ec0-b1e4-4569-b4c9-b2946c3b31b1$'
+
+# An agent's token can't set aside a finding that steers agents: see
+# findings_triage.txtar.
+
+# An unknown branch: Vora's message, and the field it names.
+fake-vora repositories.search_api scans.start.unknown_ref
+exits 1 vora scans start acme/api --ref no-such-branch
+stderr '^error: Some values aren''t valid\.$'
+stderr '^  ref: No branch by that name on the repository''s host\.$'
+
+# The repository's host didn't answer.
+fake-vora repositories.search_api scans.start.upstream_error
+exits 1 vora scans start acme/api --ref master
+stderr '^error: The repository''s host didn''t answer\. Try again\.$'
+
+# A read-only token, and a role that can't.
+fake-vora repositories.search_api scans.start.read_only
+exits 3 vora scans start acme/api --ref master
+stderr '^error: This token is read-only\.$'
+stderr '^this token is read-only; create one with write access, or run: vora login$'
+fake-vora repositories.search_api scans.start.forbidden
+exits 1 vora scans start acme/api --ref master
+stderr '^error: Your role doesn''t allow that\.$'
+stderr '^ask an admin of acme to let you start scans$'

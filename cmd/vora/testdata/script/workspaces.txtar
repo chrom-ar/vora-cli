@@ -1,0 +1,45 @@
+# vora workspaces list: the workspaces you're a member of, in one organization.
+env VORA_TOKEN=vorap_test_token_laptop
+fake-vora workspaces.list.ok
+exits 0 vora workspaces list --org acme
+stdout '^SLUG        NAME$'
+stdout '^produccion  Produccion$'
+! stderr .
+
+exits 0 vora workspaces list --org acme --json
+stdout '"id": "WspProd7Kq2Xz"'
+stdout '"next_cursor": null'
+
+# Without --org it's implied only when there is one.
+fake-vora me.ok workspaces.list.ok
+exits 0 vora workspaces list
+stdout '^produccion  Produccion$'
+
+# With several to choose from, it says which.
+fake-vora me.two_orgs
+exits 2 vora workspaces list
+stderr '^error: you''re in 2 organizations; pass --org acme \(or globex\)$'
+stderr '^Run vora --help for usage\.$'
+
+# None you're a member of.
+fake-vora workspaces.list.empty
+exits 0 vora workspaces list --org acme
+stdout '^acme has no workspaces you''re a member of\.$'
+
+# workspaces alone needs an action.
+exits 2 vora workspaces
+stderr '^error: workspaces needs an action: list$'
+
+# After vora use, the organization comes from the default: Vora isn't asked.
+fake-vora orgs.show.ok workspaces.list.ok
+exits 0 vora use acme
+stdout '^Commands on http://127\.0\.0\.1:\d+ now use acme\.$'
+exits 0 vora workspaces list
+stdout '^produccion  Produccion$'
+! stderr .
+
+# VORA_ORG names it too.
+env VORA_ORG=acme
+exits 0 vora workspaces list
+stdout '^produccion  Produccion$'
+env VORA_ORG=

@@ -1,0 +1,27 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/me",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "organizations": [],
+      "token": {
+        "access": "write",
+        "agent": false,
+        "name": "laptop",
+        "organization": null
+      },
+      "user": {
+        "email": "ana@acme.example",
+        "id": "UsrAnax7Kq2X",
+        "last_name": null,
+        "name": null
+      }
+    },
+    "headers": {},
+    "status": 200
+  }
+}

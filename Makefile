@@ -3,7 +3,7 @@
 TOOL      := go tool -modfile=tools/go.mod
 PLATFORMS := darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64 windows/arm64
 
-.PHONY: check check-os check-static deps update fmt tidy vet staticcheck lint test vulncheck cross build release release-check release-snapshot
+.PHONY: check check-os check-static deps update fmt tidy vet staticcheck lint test vulncheck cross build release release-check release-snapshot fixtures-sync fixtures-check
 
 check: fmt tidy vet staticcheck lint test vulncheck cross
 
@@ -88,4 +88,19 @@ release-check:
 
 release-snapshot:
 	HOMEBREW_TAP_TOKEN=unused $(TOOL) goreleaser release --snapshot --clean --skip=publish
+
+# Vora renders the API fixtures from its real controllers
+# (test/cli_fixtures in the vora repository). vora's own cases, the ones
+# Vora doesn't generate, live beside them in the same format.
+VORA_DIR  ?= ../vora
+FIXTURES := internal/api/apitest/testdata/fixtures
+
+fixtures-sync:
+	cp $(VORA_DIR)/test/cli_fixtures/*.json $(FIXTURES)/
+
+fixtures-check:
+	@for f in $(VORA_DIR)/test/cli_fixtures/*.json; do \
+		cmp -s "$$f" "$(FIXTURES)/$${f##*/}" || { echo "$${f##*/} differs from Vora's; run make fixtures-sync"; exit 1; }; \
+	done
+	@echo "fixtures match Vora's"
 

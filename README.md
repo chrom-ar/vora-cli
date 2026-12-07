@@ -1,25 +1,113 @@
 # Vora CLI
 
 Use [Vora](https://app.vora.chrom.ar) from the terminal: the scans of
-your code, what they found, and following a scan live. One static
-binary, for people, their coding agents and CI.
+your code and what they found. One static binary, for people, their
+coding agents and CI.
 
 > Work in progress: nothing is released yet, and the commands come as
 > Vora's API does.
 
 ```sh
 vora login
-vora scans start acme/api --ref feat/export
-vora scans follow
+vora use acme/api
+vora scans start acme/api --ref main
 vora findings list --severity high
-vora findings show
+vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
 ```
+
+## Signing in
+
+```sh
+vora login            # approve the code in the browser
+vora whoami
+vora logout           # revokes this machine's token and forgets it
+```
+
+You approve the code on Vora's page, where you name the token and choose
+whether it may change anything or only read, and whether it is for an
+agent; `vora login --agent` starts with that last toggle on. The token
+is kept in the system keychain, or in a file only you can read. For a
+local Vora, `--url http://localhost:4000`.
+
+In CI and for agents, set `VORA_TOKEN` (make one in Vora's settings,
+under Personal tokens), and `VORA_URL` for a Vora other than
+app.vora.chrom.ar. A token made for an agent can't dismiss or accept a
+finding that tries to steer an agent: only a person's token can.
+
+## Organizations and workspaces
+
+```sh
+vora orgs list
+vora workspaces list --org acme
+vora use acme/produccion   # the default for commands on this Vora
+vora use                  # show it; vora use --clear forgets it
+```
+
+Every command takes its organization and workspace from `--org` and
+`--workspace` (or `VORA_ORG` and `VORA_WORKSPACE`), else from the
+default `vora use` set, else from the only one there is. When several
+are possible, the command says which and exits 2.
+
+## Scans
+
+```sh
+vora repos list                                   # what a scan needs
+vora scans start acme/api --ref main              # a branch's head
+vora scans start acme/api --pr 166                # a merge request
+vora scans start acme/api --sha 30d3c294…         # a commit
+vora scans list                                   # newest first
+vora scans list --status failed acme/web
+vora scans show 71992ec0-b1e4-4569-b4c9-b2946c3b31b1
+```
+
+A repository is named by its full name or its id. A scan by its id or
+by its web address. Tables show the first eight characters of an id.
+
+## Findings
+
+```sh
+vora findings list                                # the open ones
+vora findings list --severity high                # high only
+vora findings list --severity medium              # medium and high
+vora findings list --status all --repo acme/api --q "shell"
+vora findings show 3f1c9a52-…                     # where, why, how to fix
+vora findings dismiss 3f1c9a52-… --reason 'Sanitized first' --reason-code not_exploitable
+vora findings accept 3f1c9a52-… --reason 'Known and scheduled'
+vora findings reopen 3f1c9a52-…
+```
+
+The reason codes are `false_positive`, `not_exploitable`,
+`accepted_risk`, `fixed_elsewhere`, `duplicate` and `rule`. Where your
+organization signs a change, vora says so and gives the page to sign on.
+
+Every list takes `--limit` (1 to 100), `--cursor` (from the `More:` line
+on stderr) and `--all` (every page).
+
+## Global flags and environment
+
+| Flag | Environment | |
+|---|---|---|
+| `--url` | `VORA_URL` | Which Vora. Default: the one last signed in to, else app.vora.chrom.ar |
+| `--org` | `VORA_ORG` | Which organization |
+| `--workspace` | `VORA_WORKSPACE` | Which workspace |
+| | `VORA_TOKEN` | A personal token; always wins over the stored one |
+| `--json` | | Vora's JSON as is |
+| `--lang en\|es` | `VORA_LANG` | Language of Vora's messages |
+| `-q`, `--quiet` | | Only errors and the essential result |
+| `-v`, `--verbose` | `VORA_DEBUG=1` | Requests and timings on stderr; never tokens |
+| `--no-color` | `NO_COLOR` | |
+
+`--yes` exists and does nothing yet: no command asks for confirmation.
+
+`vora completion bash|zsh|fish|powershell` prints shell completions.
 
 ## Exit codes
 
 `0` done; `1` Vora refused or failed (not found, not allowed, validation,
-network); `2` a usage mistake; `3` not signed in, a rejected or revoked
-token, or a read-only token asked to change something.
+network), or there is no organization or workspace; `2` a usage mistake,
+an invalid parameter, or several organizations or workspaces to choose
+from; `3` not signed in, a rejected or revoked token, a read-only token
+asked to change something, or a sign-in denied or expired.
 
 ## Development
 
@@ -28,4 +116,11 @@ make check          # gofmt, tidy, vet, staticcheck, golangci-lint, tests, govul
 make build          # bin/vora
 make update         # latest dependencies and tools, then make check
 make release        # tag the next patch version (BUMP=minor|major, or V=1.2.3); CI publishes
+make fixtures-sync  # Vora's API fixtures, rendered from its real controllers (../vora)
+make fixtures-check # they match Vora's
 ```
+
+The tests run against a fake Vora. Most of its answers are Vora's own
+fixtures, rendered from its real controllers; the rest, in the same
+format, are vora's cases, under
+`internal/api/apitest/testdata/fixtures`.

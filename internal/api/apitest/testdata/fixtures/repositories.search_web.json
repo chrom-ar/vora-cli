@@ -1,0 +1,30 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories",
+    "query": [
+      [
+        "search",
+        "acme/web"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "default_branch": "master",
+          "full_name": "acme/web",
+          "id": "RepWeb7Kq2Xq",
+          "provider": "gitlab",
+          "status": "active",
+          "web_url": "http://vora.test/repositories/RepWeb7Kq2Xq"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

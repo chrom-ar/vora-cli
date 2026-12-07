@@ -1,0 +1,26 @@
+{
+  "request": {
+    "body": {
+      "ref": "no-such-branch",
+      "repository_id": "RepApi7Kq2Xp"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "ref": [
+            "No branch by that name on the repository's host."
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

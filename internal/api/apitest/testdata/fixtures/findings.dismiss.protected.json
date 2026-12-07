@@ -1,0 +1,21 @@
+{
+  "request": {
+    "body": {
+      "reason": "Sanitized first",
+      "reason_code": "false_positive"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/dismiss",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "protected_finding",
+        "message": "An agent can't dismiss or accept this finding. A person must."
+      }
+    },
+    "headers": {},
+    "status": 403
+  }
+}

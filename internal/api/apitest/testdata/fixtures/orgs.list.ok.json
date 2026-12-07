@@ -1,0 +1,23 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "locale": "en",
+          "name": "Acme",
+          "role": "member",
+          "slug": "acme"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

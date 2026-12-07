@@ -1,0 +1,23 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": [
+      [
+        "cursor",
+        "garbage"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "message": "That cursor isn't valid. Start from the first page."
+      }
+    },
+    "headers": {},
+    "status": 400
+  }
+}

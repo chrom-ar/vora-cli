@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/chrom-ar/vora-cli/internal/auth"
 	"github.com/chrom-ar/vora-cli/internal/cli"
 	"golang.org/x/term"
 )
@@ -22,16 +23,44 @@ var (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:]))
+	os.Exit(run(os.Args[1:], deps{
+		keyring:     auth.SystemKeyring{},
+		openBrowser: cli.OpenBrowser,
+		hostname:    os.Hostname,
+		configDir:   os.UserConfigDir,
+		cacheDir:    os.UserCacheDir,
+		location:    time.Local,
+	}))
 }
 
-func run(args []string) int {
+// deps are the parts of the machine that tests replace.
+type deps struct {
+	keyring     auth.Keyring
+	openBrowser func(url string) error
+	hostname    func() (string, error)
+	configDir   func() (string, error)
+	cacheDir    func() (string, error)
+	location    *time.Location
+	now         func() time.Time
+	// sleep waits between retries and polls; nil is the real wait.
+	sleep func(context.Context, time.Duration) error
+}
+
+func run(args []string, d deps) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	cacheDir, err := os.UserCacheDir()
+	configDir, err := d.configDir()
+	if err != nil {
+		configDir = "" // Commands that need it say so.
+	}
+	cacheDir, err := d.cacheDir()
 	if err != nil {
 		cacheDir = "" // No update notice.
+	}
+	now := d.now
+	if now == nil {
+		now = time.Now
 	}
 	return cli.Run(ctx, args, cli.Env{
 		Stdout:           os.Stdout,
@@ -39,12 +68,18 @@ func run(args []string) int {
 		Stdin:            os.Stdin,
 		Getenv:           os.Getenv,
 		Build:            cli.Build{Version: version, Commit: commit, Date: date},
+		ConfigDir:        configDir,
+		Keyring:          d.keyring,
+		OpenBrowser:      d.openBrowser,
+		Hostname:         d.hostname,
 		HTTPClient:       &http.Client{},
-		Now:              time.Now,
+		Now:              now,
 		StdoutIsTerminal: term.IsTerminal(int(os.Stdout.Fd())),
 		StderrIsTerminal: term.IsTerminal(int(os.Stderr.Fd())),
 		CacheDir:         cacheDir,
 		Executable:       executable(),
+		Sleep:            d.sleep,
+		Location:         d.location,
 	})
 }
 

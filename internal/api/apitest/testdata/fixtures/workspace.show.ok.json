@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "id": "WspProd7Kq2Xz",
+      "name": "Produccion",
+      "slug": "produccion"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

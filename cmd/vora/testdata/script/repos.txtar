@@ -1,0 +1,27 @@
+# vora repos list: the repositories a scan can be started on.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+fake-vora repositories.list.ok
+exits 0 vora repos list
+stdout '^REPOSITORY  PROVIDER  DEFAULT BRANCH  STATUS$'
+stdout '^acme/api    github    master          active$'
+stdout '^acme/web    gitlab    master          active$'
+! stderr .
+
+exits 0 vora repos list --json
+stdout '"full_name": "acme/api"'
+stdout '"next_cursor": null'
+
+# None.
+fake-vora repositories.list.empty
+exits 0 vora repos list
+stdout '^This workspace has no repositories\.$'
+
+# An unknown status is a usage error.
+exits 2 vora repos list --status bogus
+stderr 'unknown repository status "bogus": use active, disconnected, archived or ignored'
+
+# repos alone needs an action.
+exits 2 vora repos
+stderr '^error: repos needs an action: list$'

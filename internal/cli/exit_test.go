@@ -4,7 +4,12 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"testing"
+
+	"github.com/chrom-ar/vora-cli/internal/api"
+	"github.com/chrom-ar/vora-cli/internal/auth"
+	"github.com/chrom-ar/vora-cli/internal/target"
 )
 
 // An error is reported by its exit code and kind: "error:" lines, one
@@ -55,6 +60,138 @@ func TestClassifyKinds(t *testing.T) {
 	} {
 		if code, kind := classify(tc.err); code != tc.code || kind != tc.kind {
 			t.Errorf("%s: classify = %d, %q; want %d, %q", name, code, kind, tc.code, tc.kind)
+		}
+	}
+}
+
+// Vora's answers map to exit codes and JSON codes.
+func TestClassifyAPIErrors(t *testing.T) {
+	for name, tc := range map[string]struct {
+		err  error
+		code int
+		kind string
+	}{
+		"not signed in":     {notSignedIn{url: "https://vora.test"}, ExitAuth, "unauthorized"},
+		"401":               {&api.Error{Status: http.StatusUnauthorized, Code: "unauthorized", Message: "Sign in with a personal token."}, ExitAuth, "unauthorized"},
+		"read-only":         {&api.Error{Status: http.StatusForbidden, Code: "read_only", Message: "This token is read-only."}, ExitAuth, "read_only"},
+		"forbidden":         {&api.Error{Status: http.StatusForbidden, Code: "forbidden", Message: "Your role doesn't allow that."}, ExitError, "forbidden"},
+		"not found":         {&api.Error{Status: http.StatusNotFound, Code: "not_found", Message: "That doesn't exist, or you can't see it."}, ExitError, "not_found"},
+		"invalid parameter": {&api.Error{Status: http.StatusBadRequest, Code: "invalid", Message: "limit must be a number from 1 to 100."}, ExitUsage, "invalid"},
+		"validation":        {&api.Error{Status: http.StatusUnprocessableEntity, Code: "invalid", Message: "Some values aren't valid."}, ExitError, "invalid"},
+		"not the envelope":  {&api.Error{Status: http.StatusBadGateway, Code: "http_error", Message: "HTTP 502 Bad Gateway"}, ExitError, "http_error"},
+		"no code":           {&api.Error{Status: http.StatusBadGateway, Message: "x"}, ExitError, "error"},
+		"denied":            {auth.ErrDenied, ExitAuth, "access_denied"},
+		"expired":           {auth.ErrExpired, ExitAuth, "expired_token"},
+	} {
+		if code, kind := classify(tc.err); code != tc.code || kind != tc.kind {
+			t.Errorf("%s: classify = %d, %q; want %d, %q", name, code, kind, tc.code, tc.kind)
+		}
+	}
+}
+
+// noAPI is a Vora nothing is asked: the resolver's answers all come
+// from what was named.
+type noAPI struct{}
+
+func (noAPI) Me(context.Context) (*api.Me, []byte, error) { return nil, nil, errors.New("asked Vora") }
+
+func (noAPI) Workspaces(context.Context, string) ([]api.Workspace, []byte, error) {
+	return nil, nil, errors.New("asked Vora")
+}
+
+// The hints say what to do next, and only what can help.
+func TestHints(t *testing.T) {
+	chooser := &target.Resolver{API: noAPI{}, Default: target.Default{Org: "gone"}}
+	if _, err := chooser.Org(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	unauthorized := &api.Error{Status: http.StatusUnauthorized, Code: "unauthorized"}
+	notFound := &api.Error{Status: http.StatusNotFound, Code: "not_found"}
+	for name, tc := range map[string]struct {
+		app  *app
+		err  error
+		want string
+	}{
+		"not signed in":               {&app{}, notSignedIn{url: "https://vora.test"}, "run: vora login (or set VORA_TOKEN)"},
+		"401":                         {&app{}, unauthorized, "run: vora login"},
+		"401 with VORA_TOKEN":         {&app{session: &session{fromEnv: true}}, unauthorized, "this VORA_TOKEN was refused: check it, or unset it and run: vora login"},
+		"read-only":                   {&app{}, &api.Error{Status: http.StatusForbidden, Code: "read_only"}, "this token is read-only; create one with write access, or run: vora login"},
+		"not found":                   {&app{}, notFound, ""},
+		"not found, a default in use": {&app{chooser: chooser}, notFound, "gone is the default set with vora use; if this token can't see it: vora use <org>"},
+		"not found, naming a finding": {&app{chooser: chooser, namesOne: true}, notFound, ""},
+	} {
+		if got := tc.app.hint(tc.err); got != tc.want {
+			t.Errorf("%s: hint = %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+// A report has Vora's message, its fields, the hint and, under --json,
+// its url; never a raw control character.
+func TestReportAPIError(t *testing.T) {
+	err := &api.Error{
+		Status: http.StatusUnprocessableEntity, Code: "invalid", Message: "Fix these.\x1b[2J",
+		Fields: map[string][]string{"ref": {"isn't a branch"}},
+	}
+	var stderr bytes.Buffer
+	a := &app{env: withDefaults(Env{Stderr: &stderr})}
+	a.reportError(err)
+	if want := "error: Fix these.�[2J\n  ref: isn't a branch\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	}
+	stderr.Reset()
+	a.flags.json = true
+	a.reportError(err)
+	if want := `{"error":{"code":"invalid","fields":{"ref":["isn't a branch"]},"message":"Fix these.�[2J"}}` + "\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	}
+	stderr.Reset()
+	a.reportError(&api.Error{Status: http.StatusForbidden, Code: "signature_required", Message: "Sign to dismiss.", URL: "https://vora.test/findings/x"})
+	if want := `{"error":{"code":"signature_required","message":"Sign to dismiss.","url":"https://vora.test/findings/x"}}` + "\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	}
+}
+
+// Several to choose from and a malformed slug are usage mistakes; having
+// none is a plain failure.
+func TestClassifyTargetErrors(t *testing.T) {
+	ambiguous := &target.ChoiceError{Message: "you're in 2 organizations; pass --org acme (or globex)", Kind: target.ErrAmbiguous}
+	none := &target.ChoiceError{Message: "you're in no organizations", Kind: target.ErrNone}
+	for name, tc := range map[string]struct {
+		err  error
+		code int
+		kind string
+	}{
+		"several":  {ambiguous, ExitUsage, "usage"},
+		"bad slug": {&target.BadSlugError{Slug: "a/b"}, ExitUsage, "usage"},
+		"none":     {none, ExitError, "error"},
+	} {
+		if code, kind := classify(tc.err); code != tc.code || kind != tc.kind {
+			t.Errorf("%s: classify = %d, %q; want %d, %q", name, code, kind, tc.code, tc.kind)
+		}
+	}
+	var stderr bytes.Buffer
+	(&app{env: withDefaults(Env{Stderr: &stderr})}).reportError(ambiguous)
+	if want := "error: you're in 2 organizations; pass --org acme (or globex)\nRun vora --help for usage.\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	}
+}
+
+// What Vora leaves for vora to say: the scan already running, where to
+// sign, and whom to ask.
+func TestHintsForScansAndFindings(t *testing.T) {
+	for name, tc := range map[string]struct {
+		app  *app
+		err  error
+		want string
+	}{
+		"already running": {&app{}, &api.Error{Status: http.StatusConflict, Code: "scan_in_progress", Message: "A scan of that commit is already queued or running.", ScanID: "71992ec0-b1e4-4569-b4c9-b2946c3b31b1"}, "it's already running: vora scans show 71992ec0-b1e4-4569-b4c9-b2946c3b31b1"},
+		"where to sign":   {&app{}, &api.Error{Status: http.StatusForbidden, Code: "signature_required", Message: "Your organization requires a signature for this change. Make it in the web app.", URL: "https://vora.test/findings/x"}, "only you can sign it, in the browser: https://vora.test/findings/x"},
+		"not allowed":     {&app{tenant: &target.Tenant{Org: "acme"}, forbidden: "start scans"}, &api.Error{Status: http.StatusForbidden, Code: "forbidden", Message: "Your role doesn't allow that."}, "ask an admin of acme to let you start scans"},
+		"protected":       {&app{}, &api.Error{Status: http.StatusForbidden, Code: "protected_finding", Message: "An agent can't dismiss or accept this finding. A person must."}, "only a person can change this finding: run vora login without --agent"},
+	} {
+		if got := tc.app.hint(tc.err); got != tc.want {
+			t.Errorf("%s: hint = %q, want %q", name, got, tc.want)
 		}
 	}
 }

@@ -1,0 +1,40 @@
+# vora findings dismiss, accept and reopen. They don't ask.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+fake-vora findings.dismiss.ok
+exits 0 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first' --reason-code not_exploitable
+stdout '^3f1c9a52 is dismissed \(not_exploitable\)\.$'
+! stderr .
+
+exits 0 vora findings dismiss $URL/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first' --reason-code not_exploitable --json
+stdout '"status": "dismissed"'
+
+# Both a reason and a code, and a code Vora knows.
+exits 2 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first'
+stderr 'dismiss needs --reason and --reason-code'
+exits 2 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first' --reason-code bogus
+stderr 'unknown reason code "bogus": use false_positive, not_exploitable, accepted_risk, fixed_elsewhere, duplicate or rule'
+
+# Where the organization signs, only the browser can.
+fake-vora findings.dismiss.signature_required
+exits 1 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first' --reason-code not_exploitable
+stderr '^error: Your organization requires a signature for this change\. Make it in the web app\.$'
+stderr '^only you can sign it, in the browser: http://127\.0\.0\.1:\d+/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1$'
+! stdout .
+
+# An agent's token can't set aside a finding that steers agents.
+fake-vora findings.dismiss.protected
+exits 1 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first' --reason-code false_positive
+stderr '^error: An agent can''t dismiss or accept this finding\. A person must\.$'
+stderr '^only a person can change this finding: run vora login without --agent$'
+
+fake-vora findings.accept.ok findings.reopen.ok
+exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Known and scheduled'
+stdout '^3f1c9a52 is acknowledged\.$'
+exits 2 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stderr 'accept needs --reason'
+exits 0 vora findings reopen bf080ece-d648-451c-8efb-0cf6a305b16a
+stdout '^bf080ece is open again\.$'
+exits 0 vora findings reopen bf080ece-d648-451c-8efb-0cf6a305b16a --json
+stdout '"status": "open"'

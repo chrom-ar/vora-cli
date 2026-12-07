@@ -1,0 +1,16 @@
+# vora login --agent asks for a token marked as an agent's, and login
+# says what to do next for each kind of person.
+fake-vora login.device.agent login.token.ok me.no_orgs
+exits 0 vora login --agent
+stdout '^Signed in to http://127\.0\.0\.1:\d+ as ana@acme\.example \(token "laptop", write access\)\.$'
+stderr '^You aren''t in any organization yet: ask for an invitation\.$'
+
+# One organization: where to go from there.
+fake-vora login.device.ok login.token.ok me.ok
+exits 0 vora login
+stderr '^You''re in Acme \(member\)\. Next: vora workspaces list$'
+
+# Several: pick one.
+fake-vora login.device.ok login.token.ok me.two_orgs
+exits 0 vora login
+stderr '^You''re in 2 organizations\. Pick one: vora use <org>/<workspace>$'

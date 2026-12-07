@@ -1,0 +1,45 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/bf080ece-d648-451c-8efb-0cf6a305b16a",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "category": "credentials",
+      "cwe": null,
+      "detail": null,
+      "evidence": {},
+      "explanation": "",
+      "file_path": "lib/auth.ex",
+      "first_seen_scan_id": null,
+      "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "id": "bf080ece-d648-451c-8efb-0cf6a305b16a",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "last_seen_scan_id": null,
+      "line_end": 14,
+      "line_start": 14,
+      "preventive_controls": [],
+      "ref": "master",
+      "remediation_tests": [],
+      "repository": {
+        "full_name": "acme/api",
+        "id": "RepApi7Kq2Xp"
+      },
+      "repository_id": "RepApi7Kq2Xp",
+      "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+      "severity": "high",
+      "status": "dismissed",
+      "status_changed_at": "2026-12-05T12:00:00Z",
+      "status_reason": "Noise",
+      "status_reason_code": "false_positive",
+      "suggestion": "",
+      "target_kind": "push",
+      "title": "Old key in a test",
+      "web_url": "http://vora.test/findings/bf080ece-d648-451c-8efb-0cf6a305b16a"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

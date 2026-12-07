@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/nope",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "That doesn't exist, or you can't see it."
+      }
+    },
+    "headers": {},
+    "status": 404
+  }
+}

@@ -18,10 +18,25 @@ stderr 'Usage:'
 exits 0 vora --help
 stdout 'Usage:'
 stdout 'Examples:'
-stdout 'vora findings show'
+stdout 'vora use acme/api'
 ! stderr .
 
 # The version, stamped at build time.
 exits 0 vora --version
-stdout '^vora dev \(commit none, built unknown\)$'
+stdout '^vora 0\.1\.0 \(commit none, built unknown\)$'
 ! stderr .
+
+# The commands sit in their groups.
+exits 0 vora --help
+stdout 'Signing in:'
+stdout 'Organizations and workspaces:'
+stdout 'login '
+stdout 'vora orgs list'
+stdout 'Scans and findings:'
+stdout 'vora scans start acme/api --ref master'
+stdout 'vora findings list --severity high'
+stdout 'vora findings show 3f1c9a52 --json'
+
+# A command that takes no argument says so.
+exits 2 vora login extra
+stderr '^error: unexpected arguments: extra$'

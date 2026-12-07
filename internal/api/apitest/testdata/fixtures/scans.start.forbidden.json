@@ -1,0 +1,21 @@
+{
+  "request": {
+    "body": {
+      "ref": "master",
+      "repository_id": "RepApi7Kq2Xp"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Your role doesn't allow that."
+      }
+    },
+    "headers": {},
+    "status": 403
+  }
+}

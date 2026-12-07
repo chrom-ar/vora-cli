@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "DELETE",
+    "path": "/api/v1/me/token",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong."
+      }
+    },
+    "headers": {},
+    "status": 500
+  }
+}

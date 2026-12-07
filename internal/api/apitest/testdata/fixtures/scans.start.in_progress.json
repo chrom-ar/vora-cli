@@ -1,0 +1,22 @@
+{
+  "request": {
+    "body": {
+      "repository_id": "RepApi7Kq2Xp",
+      "sha": "30d3c2944898c9bb64c51ea4c2b1bc0a2598334f"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "scan_in_progress",
+        "message": "A scan of that commit is already queued or running.",
+        "scan_id": "71992ec0-b1e4-4569-b4c9-b2946c3b31b1"
+      }
+    },
+    "headers": {},
+    "status": 409
+  }
+}

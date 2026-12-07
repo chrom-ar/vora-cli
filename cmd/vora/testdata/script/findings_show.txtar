@@ -1,0 +1,60 @@
+# vora findings show: one finding, its prose included.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+fake-vora findings.show.ok
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^3f1c9a52  User input reaches a shell$'
+stdout '^Severity     high$'
+stdout '^Status       open$'
+stdout '^Category     injection$'
+stdout '^Repository   acme/api on master$'
+stdout '^Location     lib/app/shell\.ex:12-14$'
+stdout '^Found        5 Dec 2026 12:00$'
+stdout '^URL          http://127\.0\.0\.1:\d+/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1$'
+stdout '^EXPLANATION$'
+stdout '^The argument reaches a shell unescaped\.$'
+stdout '^SUGGESTION$'
+stdout '^Escape the argument\.$'
+! stderr .
+
+# Nothing to show for: no section, no CWE.
+! stdout EVIDENCE
+! stdout REGRESSION
+! stdout CWE
+
+# Everything a finding can carry.
+fake-vora findings.show.full
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^CWE          CWE-78$'
+stdout '^EVIDENCE$'
+stdout '^  "sink": "System\.shell/1"$'
+stdout '^REGRESSION TESTS$'
+stdout '^- test/app/shell_test\.exs: rejects a semicolon$'
+stdout '^PREVENTIVE CONTROLS$'
+stdout '^- Run the command through System\.cmd with a list$'
+
+# Why it was dismissed; its web address names it.
+fake-vora findings.show.dismissed
+exits 0 vora findings show $URL/findings/bf080ece-d648-451c-8efb-0cf6a305b16a
+stdout '^Status       dismissed \(false_positive\): Noise$'
+
+# A private scan's prose is opened under detail: that is what vora shows.
+fake-vora findings.show.sealed
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^EXPLANATION$'
+stdout '^Opened\.$'
+stdout '^EVIDENCE$'
+stdout '^  "k": 1$'
+! stdout '^sealed$'
+! stdout '^The argument reaches'
+
+# Vora's answer as is.
+fake-vora findings.show.full
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --json
+stdout '"cwe": "CWE-78"'
+! stderr .
+
+# Not a finding.
+exits 2 vora findings show nope
+stderr '^error: "nope" isn''t a finding id or a finding''s web address$'

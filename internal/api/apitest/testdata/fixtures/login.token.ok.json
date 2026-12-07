@@ -1,0 +1,23 @@
+{
+  "request": {
+    "body": {
+      "device_code": "dc_test_device_code"
+    },
+    "method": "POST",
+    "path": "/api/v1/login/token",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "token": "vorap_test_token_collected",
+      "user": {
+        "email": "ana@acme.example",
+        "id": "UsrAnax7Kq2X",
+        "last_name": null,
+        "name": null
+      }
+    },
+    "headers": {},
+    "status": 200
+  }
+}

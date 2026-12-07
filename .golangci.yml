@@ -17,6 +17,7 @@ linters:
       # Vora speaks Spanish too: fixtures and tests carry it.
       ignore-rules:
         - producto
+        - produccion
     revive:
       rules:
         - name: exported

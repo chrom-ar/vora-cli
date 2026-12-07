@@ -1,0 +1,22 @@
+# A denied or expired login exits 3 and stores nothing.
+fake-vora login.device.ok login.token.denied
+exits 3 vora login
+stderr '^error: the login was denied in the browser$'
+! exists config/vora/tokens.json
+
+fake-vora login.device.ok login.token.pending login.token.expired
+exits 3 vora login
+stderr 'error: the code expired before it was approved; run vora login again'
+! exists config/vora/tokens.json
+
+# A site that isn't a Vora fails at once: nothing is polled or stored.
+fake-vora login.device.not_vora
+exits 1 vora login
+stderr '^error: Vora''s login answer is missing fields; is this a Vora URL\?$'
+! stdout .
+! exists config/vora/tokens.json
+
+# Starting too often is refused with Vora's message.
+fake-vora login.device.rate_limited
+exits 1 vora login
+stderr '^error: Too many requests\. Try again in 30 seconds\.$'

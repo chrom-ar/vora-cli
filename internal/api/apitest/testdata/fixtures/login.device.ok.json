@@ -1,0 +1,23 @@
+{
+  "request": {
+    "body": {
+      "agent": false,
+      "client_name": "vora 0.1.0 on laptop"
+    },
+    "method": "POST",
+    "path": "/api/v1/login/device",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "device_code": "dc_test_device_code",
+      "expires_in": 600,
+      "interval": 5,
+      "user_code": "KQXM-WTRD",
+      "verification_uri": "http://vora.test/users/settings/device",
+      "verification_uri_complete": "http://vora.test/users/settings/device?code=KQXMWTRD"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

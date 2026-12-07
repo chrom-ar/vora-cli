@@ -1,0 +1,47 @@
+{
+  "request": {
+    "body": {
+      "reason": "Known and scheduled"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/accept",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "category": "injection",
+      "cwe": null,
+      "detail": null,
+      "evidence": {},
+      "explanation": "The argument reaches a shell unescaped.",
+      "file_path": "lib/app/shell.ex",
+      "first_seen_scan_id": null,
+      "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "last_seen_scan_id": null,
+      "line_end": 14,
+      "line_start": 12,
+      "preventive_controls": [],
+      "ref": "master",
+      "remediation_tests": [],
+      "repository": {
+        "full_name": "acme/api",
+        "id": "RepApi7Kq2Xp"
+      },
+      "repository_id": "RepApi7Kq2Xp",
+      "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+      "severity": "high",
+      "status": "acknowledged",
+      "status_changed_at": "2026-12-05T12:00:00Z",
+      "status_reason": "Known and scheduled",
+      "status_reason_code": null,
+      "suggestion": "Escape the argument.",
+      "target_kind": "push",
+      "title": "User input reaches a shell",
+      "web_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

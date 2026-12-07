@@ -1,0 +1,17 @@
+# No token in any output, even with --verbose, success or failure.
+env VORA_TOKEN=vorap_test_token_laptop
+fake-vora me.ok orgs.list.ok me.unauthorized
+exits 0 vora whoami -v
+! stdout vorap_test_token_laptop
+! stderr vorap_test_token_laptop
+stderr 'level=DEBUG msg=request method=GET path=/api/v1/me status=200'
+
+exits 0 vora orgs list -v --json
+! stdout vorap_test_token_laptop
+! stderr vorap_test_token_laptop
+
+env VORA_DEBUG=1
+exits 3 vora whoami
+! stdout vorap_test_token_laptop
+! stderr vorap_test_token_laptop
+stderr 'level=DEBUG'

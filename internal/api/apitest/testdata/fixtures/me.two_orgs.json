@@ -1,0 +1,40 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/me",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "organizations": [
+        {
+          "locale": "en",
+          "name": "Acme",
+          "role": "member",
+          "slug": "acme"
+        },
+        {
+          "locale": "es",
+          "name": "Globex",
+          "role": "admin",
+          "slug": "globex"
+        }
+      ],
+      "token": {
+        "access": "write",
+        "agent": false,
+        "name": "laptop",
+        "organization": null
+      },
+      "user": {
+        "email": "ana@acme.example",
+        "id": "UsrAnax7Kq2X",
+        "last_name": null,
+        "name": null
+      }
+    },
+    "headers": {},
+    "status": 200
+  }
+}

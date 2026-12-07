@@ -1,0 +1,16 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

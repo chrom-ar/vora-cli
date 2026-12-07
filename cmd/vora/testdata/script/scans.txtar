@@ -1,0 +1,71 @@
+# vora scans list: the workspace's scans, newest first.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+fake-vora scans.list.ok
+exits 0 vora scans list
+stdout '^SCAN      STATUS       REPOSITORY  TARGET  STARTED  FINDINGS$'
+stdout '^71992ec0  in_progress  acme/api    master  5m ago   0$'
+stdout '^0f81d935  scanned      acme/api    master  5m ago   12 \(2 high\)$'
+stdout '^96a53c7b  failed       acme/web    master  5m ago   0$'
+! stderr .
+
+exits 0 vora scans list --json
+stdout '"id": "71992ec0-b1e4-4569-b4c9-b2946c3b31b1"'
+stdout '"next_cursor": null'
+
+# One status.
+fake-vora scans.list.failed
+exits 0 vora scans list --status failed
+stdout '^96a53c7b  failed  acme/web    master  5m ago   0$'
+! stdout 71992ec0
+
+# An unknown status is a usage error.
+exits 2 vora scans list --status bogus
+stderr 'unknown scan status "bogus": use in_progress, scanned, failed or skipped'
+
+# None.
+fake-vora scans.list.empty
+exits 0 vora scans list --ref no-such-branch
+stdout '^No scans yet\. Start one: vora scans start <repository> --ref <branch>$'
+
+# One repository's scans, by name or by id.
+fake-vora repositories.search_web scans.list.by_repo
+exits 0 vora scans list acme/web
+stdout '^96a53c7b  failed  acme/web    master  5m ago   0$'
+
+# scans alone needs an action.
+exits 2 vora scans
+stderr '^error: scans needs an action: list, show, start$'
+
+# vora scans show: a scan, with how it ended.
+fake-vora scans.show.ok scans.show.failed scans.show.merge_request
+exits 0 vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^Scan 0f81d935 of acme/api on master$'
+stdout '^Status       scanned$'
+stdout '^Commit       78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90$'
+stdout '^Started      5 Dec 2026 12:00$'
+stdout '^Finished     5 Dec 2026 12:00$'
+stdout '^Findings     12: 2 high, 4 medium, 6 low, 0 info$'
+stdout '^URL          http://127\.0\.0\.1:\d+/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0$'
+! stderr .
+
+# A failed scan says why, and has no findings to count.
+exits 0 vora scans show 96a53c7b-f057-4b96-8e51-619ce9f7061e
+stdout '^Scan 96a53c7b of acme/web on master$'
+stdout '^Status       failed$'
+stdout '^Findings     none$'
+stdout '^Error        The clone timed out\.$'
+
+# A merge request is named by its number.
+exits 0 vora scans show ab12cd34-5678-4ef9-8a01-23456789abcd
+stdout '^Scan ab12cd34 of acme/api on #166$'
+
+# Its web address names it too; --json is Vora's answer as is.
+exits 0 vora scans show $URL/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0 --json
+stdout '"error": null'
+! stderr .
+
+# Not a scan.
+exits 2 vora scans show nope
+stderr '^error: "nope" isn''t a scan id or a scan''s web address$'

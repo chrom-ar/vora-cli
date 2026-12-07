@@ -6,4 +6,31 @@ What changed in each release of `vora`, for the people who use it.
 
 - `vora --help`, `vora --version` and `vora version`, which says whether
   a newer release is out and how to upgrade. At a terminal, `vora` says
-  so once a day. Nothing else yet: the commands come as Vora's API does.
+  so once a day. The other commands come as Vora's API does.
+- `vora login` signs in by approving a code in the browser; the token is
+  kept in the system keychain, or in a file only you can read. `vora
+  logout` revokes it and forgets it; `vora whoami` shows who it is and
+  what it may do. `VORA_TOKEN` works in CI and for agents.
+- `vora login --agent` asks for a token marked as an agent's.
+- `vora orgs list` and `vora workspaces list`.
+- `vora use <org>[/<workspace>]` sets the default organization and
+  workspace for commands on a Vora. `--org`, `--workspace`, `VORA_ORG`
+  and `VORA_WORKSPACE` win over it, and when there is only one it is
+  implied; with several, the command lists them and exits 2.
+- `-v`, `--verbose` (or `VORA_DEBUG=1`) shows requests and timings on
+  stderr, never a token.
+- `vora repos list`: the repositories a scan needs, by full name.
+- `vora scans start <repository>` starts a scan of a branch (`--ref`), a
+  commit (`--sha`) or a merge request (`--pr`), without asking. A commit
+  already queued or running is refused, and vora says which scan.
+- `vora scans list` and `vora scans show`: what was scanned, how it is
+  going or ended, its findings by severity and, when it failed, why. A
+  scan is its id or its web address.
+- `vora findings list` and `vora findings show`: the open ones by
+  default. `--severity medium` means medium and high; `--status all`
+  every status; `--repo`, `--scan`, `--category` and `--q` narrow the
+  list. `show` gives the explanation, the suggestion, the evidence, the
+  regression tests and the preventive controls.
+- `vora findings dismiss`, `accept` and `reopen` change a finding's
+  status; a dismissal names one of six reason codes. Where your
+  organization signs the change, vora gives the page to sign on.

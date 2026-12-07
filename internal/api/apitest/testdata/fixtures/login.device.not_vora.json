@@ -1,0 +1,15 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/login/device",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "ok": true
+    },
+    "headers": {},
+    "status": 200
+  }
+}

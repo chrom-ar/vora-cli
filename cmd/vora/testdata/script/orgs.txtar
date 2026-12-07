@@ -1,0 +1,20 @@
+# vora orgs list: your organizations and your role in each.
+env VORA_TOKEN=vorap_test_token_laptop
+fake-vora orgs.list.ok
+exits 0 vora orgs list
+stdout '^SLUG  NAME  ROLE    LANGUAGE$'
+stdout '^acme  Acme  member  en$'
+! stderr .
+
+exits 0 vora orgs list --json
+stdout '"slug": "acme"'
+stdout '"next_cursor": null'
+
+# None yet.
+fake-vora orgs.list.empty
+exits 0 vora orgs list
+stdout '^You''re in no organizations\.$'
+
+# orgs alone needs an action.
+exits 2 vora orgs
+stderr '^error: orgs needs an action: list$'
