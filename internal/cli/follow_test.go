@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chrom-ar/vora-cli/internal/api"
 	"github.com/chrom-ar/vora-cli/internal/channel/channeltest"
 )
 
@@ -243,5 +244,14 @@ func TestUnknownEndIsNotAPass(t *testing.T) {
 	pushRaw(t, v, "ended", `{"scan":{"id":"`+followedID+`","status":"cancelled"}}`)
 	if code := f.exit(); code != ExitScan {
 		t.Fatalf("exit = %d; stdout: %s; stderr: %s", code, f.stdout.String(), f.stderr.String())
+	}
+}
+
+// A scan kept apart says so as it ends, as start and show do.
+func TestEndLineSaysKeptApart(t *testing.T) {
+	s := &api.Scan{ID: followedID, Status: "scanned", Ref: "master", Scope: "commit:ffff"}
+	s.Repository.FullName = "acme/tienda"
+	if got, want := endLine(s), "Scan 0f81d935 of acme/tienda on master (kept apart: commit:ffff) finished: scanned, 0 findings."; got != want {
+		t.Errorf("endLine = %q, want %q", got, want)
 	}
 }

@@ -151,6 +151,9 @@ func (a *app) findingLine(f api.Finding) string {
 // endLine says how the scan ended.
 func endLine(s *api.Scan) string {
 	scan := fmt.Sprintf("Scan %s of %s on %s", shortID(s.ID), render.Safe(s.Repository.FullName), render.Safe(s.Target()))
+	if apart := keptApart(s.Scope); apart != "" {
+		scan += " (" + apart + ")"
+	}
 	switch s.Status {
 	case "failed":
 		if s.Error == "" {
