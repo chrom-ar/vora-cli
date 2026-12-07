@@ -222,3 +222,14 @@ func TestScanFindingsOldestFirst(t *testing.T) {
 		t.Errorf("query = %q", got)
 	}
 }
+
+// A prefix that starts several scans: Vora names them.
+func TestAmbiguousPrefix(t *testing.T) {
+	get := "GET /orgs/acme/workspaces/produccion/scans/a1b2c3d4"
+	tr, _ := tenant(t, map[string][]*answer{get: {{status: http.StatusConflict, body: `{"error":{"code":"ambiguous","message":"That id starts more than one record. Give more of it.","matches":["a1b2c3d4-1111-4111-8111-111111111111","a1b2c3d4-2222-4222-8222-222222222222"]}}`}}})
+	_, _, err := tr.Scan(context.Background(), "a1b2c3d4")
+	var e *Error
+	if !errors.As(err, &e) || !errors.Is(err, ErrAmbiguous) || len(e.Matches) != 2 || e.Matches[1] != "a1b2c3d4-2222-4222-8222-222222222222" {
+		t.Fatalf("err = %+v, %v", e, err)
+	}
+}

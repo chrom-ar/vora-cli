@@ -320,13 +320,14 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		Fields  map[string][]string `json:"fields"`
 		URL     string              `json:"url"`
 		ScanID  string              `json:"scan_id"`
+		Matches []string            `json:"matches"`
 	}
 	var rfc string
 	switch {
 	case json.Unmarshal(data, &env) != nil:
 		e.Code = ""
 	case json.Unmarshal(env.Error, &obj) == nil && obj.Message != "":
-		e.Code, e.Message, e.Fields, e.URL, e.ScanID = obj.Code, obj.Message, obj.Fields, obj.URL, obj.ScanID
+		e.Code, e.Message, e.Fields, e.URL, e.ScanID, e.Matches = obj.Code, obj.Message, obj.Fields, obj.URL, obj.ScanID, obj.Matches
 		if e.Code == "" {
 			e.Code = "http_error"
 		}

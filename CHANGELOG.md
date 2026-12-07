@@ -43,3 +43,6 @@ What changed in each release of `vora`, for the people who use it.
   repository's; `vora scans start` and `scans show` say so, and
   `--scope branch:<name>` (or `commit:<sha>`) on `scans list` and
   `findings list` shows them.
+- A scan or a finding can be named by its id's first eight or more
+  characters, as tables show them. When they start more than one, vora
+  lists the matches and exits 2.

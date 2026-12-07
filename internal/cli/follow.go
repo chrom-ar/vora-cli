@@ -26,7 +26,7 @@ func newScansFollowCmd(a *app) *cobra.Command {
 			"finds open findings that severe once it ends: for CI. Ctrl-C stops\n" +
 			"following, not the scan. --json prints one event per line.",
 		Example: "  vora scans follow 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0\n" +
-			"  vora scans follow 0f81d935-… --fail-on high --json",
+			"  vora scans follow 0f81d935 --fail-on high --json",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := oneOf("severity", failOn, severities...); err != nil {
@@ -38,6 +38,10 @@ func newScansFollowCmd(a *app) *cobra.Command {
 			}
 			tr, err := a.inWorkspace(cmd.Context())
 			if err != nil {
+				return err
+			}
+			a.forbidden = "read findings"
+			if id, err = fullScanID(cmd.Context(), tr, id); err != nil {
 				return err
 			}
 			return a.followScan(cmd.Context(), tr, id, failOn)

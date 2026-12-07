@@ -78,7 +78,7 @@ func classify(err error) (int, string) {
 		switch {
 		case apiErr.Status == http.StatusUnauthorized, apiErr.Code == "read_only":
 			return ExitAuth, cmp.Or(apiErr.Code, "unauthorized")
-		case apiErr.Status == http.StatusBadRequest:
+		case apiErr.Status == http.StatusBadRequest, apiErr.Code == "ambiguous":
 			return ExitUsage, cmp.Or(apiErr.Code, "invalid")
 		}
 		return ExitError, cmp.Or(apiErr.Code, "error")
@@ -147,6 +147,9 @@ func (a *app) reportError(err error) {
 		if apiErr != nil && apiErr.ScanID != "" {
 			e["scan_id"] = render.Safe(apiErr.ScanID)
 		}
+		if apiErr != nil && len(apiErr.Matches) > 0 {
+			e["matches"] = safeAll(apiErr.Matches)
+		}
 		b, _ := json.Marshal(map[string]any{"error": e})
 		fmt.Fprintf(w, "%s\n", b)
 		return
@@ -160,6 +163,11 @@ func (a *app) reportError(err error) {
 	fmt.Fprintf(w, "error: %s\n", msg)
 	for _, name := range slices.Sorted(maps.Keys(fields)) {
 		fmt.Fprintf(w, "  %s: %s\n", render.Safe(name), render.Safe(strings.Join(fields[name], ", ")))
+	}
+	if apiErr != nil {
+		for _, id := range safeAll(apiErr.Matches) {
+			fmt.Fprintf(w, "  %s\n", id)
+		}
 	}
 	if h := a.hint(err); h != "" {
 		fmt.Fprintln(w, h)
@@ -191,4 +199,13 @@ func errCode(err error) string {
 		return e.Code
 	}
 	return ""
+}
+
+// safeAll is Vora's strings, each made safe.
+func safeAll(ss []string) []string {
+	safe := make([]string, len(ss))
+	for i, s := range ss {
+		safe[i] = render.Safe(s)
+	}
+	return safe
 }

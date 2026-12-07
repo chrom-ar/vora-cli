@@ -264,7 +264,8 @@ func shortID(id string) string {
 	return string(r[:min(len(r), 8)])
 }
 
-// scanRef is the scan a command line names: its id, or its web address
+// scanRef is the scan a command line names: its id or a prefix of it,
+// or its web address
 // on the Vora in use.
 func (a *app) scanRef(ref string) (string, error) {
 	return a.ref(ref, target.ParseScan)
@@ -273,6 +274,31 @@ func (a *app) scanRef(ref string) (string, error) {
 // findingRef is the finding a command line names, the same way.
 func (a *app) findingRef(ref string) (string, error) {
 	return a.ref(ref, target.ParseFinding)
+}
+
+// fullScanID is the whole id of the scan id names, looked up when id
+// is a prefix: writes and the live stream need it.
+func fullScanID(ctx context.Context, tr *api.Tenant, id string) (string, error) {
+	if target.IsFullID(id) {
+		return id, nil
+	}
+	s, _, err := tr.Scan(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return s.ID, nil
+}
+
+// fullFindingID is fullScanID for a finding.
+func fullFindingID(ctx context.Context, tr *api.Tenant, id string) (string, error) {
+	if target.IsFullID(id) {
+		return id, nil
+	}
+	f, _, err := tr.Finding(ctx, id)
+	if err != nil {
+		return "", err
+	}
+	return f.ID, nil
 }
 
 func (a *app) ref(ref string, parse func(string, string) (string, error)) (string, error) {

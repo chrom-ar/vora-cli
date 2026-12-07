@@ -14,6 +14,7 @@ var (
 	ErrForbidden    = errors.New("not allowed")
 	ErrNotFound     = errors.New("not found")
 	ErrNetwork      = errors.New("couldn't reach Vora")
+	ErrAmbiguous    = errors.New("the id prefix starts more than one record")
 )
 
 // Error is an error answer from Vora: its HTTP status and the
@@ -27,6 +28,7 @@ type Error struct {
 	Fields     map[string][]string // Per-field messages on 422.
 	URL        string              // Where the person acts, when Vora says (signature_required).
 	ScanID     string              // The scan already running, with scan_in_progress.
+	Matches    []string            // The full ids an ambiguous prefix starts.
 	RetryAfter time.Duration       // From Retry-After, when given.
 }
 
@@ -45,6 +47,8 @@ func (e *Error) Is(target error) bool {
 		return e.Status == http.StatusNotFound
 	case ErrNetwork:
 		return e.Code == "network"
+	case ErrAmbiguous:
+		return e.Code == "ambiguous"
 	}
 	return false
 }

@@ -73,8 +73,10 @@ than its head, keeps its findings apart from the repository's: vora
 says so when it starts, and `--scope branch:<name>` (or
 `commit:<sha>`) lists them, on `scans list` and `findings list`.
 
-A repository is named by its full name or its id. A scan by its id or
-by its web address. Tables show the first eight characters of an id.
+A repository is named by its full name or its id. A scan or a finding
+by its id, its first eight or more characters, or its web address.
+Tables show the first eight characters of an id. When those start more
+than one, vora lists the matches and exits 2: give more of it.
 
 ## Findings
 
@@ -83,10 +85,10 @@ vora findings list                                # the open ones
 vora findings list --severity high                # high only
 vora findings list --severity medium              # medium and high
 vora findings list --status all --repo acme/api --q "shell"
-vora findings show 3f1c9a52-…                     # where, why, how to fix
-vora findings dismiss 3f1c9a52-… --reason 'Sanitized first' --reason-code not_exploitable
-vora findings accept 3f1c9a52-… --reason 'Known and scheduled'
-vora findings reopen 3f1c9a52-…
+vora findings show 3f1c9a52                        # where, why, how to fix
+vora findings dismiss 3f1c9a52 --reason 'Sanitized first' --reason-code not_exploitable
+vora findings accept 3f1c9a52 --reason 'Known and scheduled'
+vora findings reopen 3f1c9a52
 ```
 
 The reason codes are `false_positive`, `not_exploitable`,

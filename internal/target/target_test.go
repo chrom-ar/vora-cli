@@ -154,6 +154,8 @@ func TestParseRefs(t *testing.T) {
 			origin + "/" + name + "s/" + id:          id,
 			origin + "/" + name + "s/" + id + "/":    id,
 			origin + "/" + name + "s/" + id + "?x=1": id,
+			"0f81d935":                               "0f81d935",
+			"0F81D935-f6":                            "0F81D935-f6",
 		} {
 			if got, err := parse(ref, origin); err != nil || got != want {
 				t.Errorf("%s: %q = %q, %v; want %q", name, ref, got, err, want)
@@ -161,13 +163,28 @@ func TestParseRefs(t *testing.T) {
 		}
 		for ref, msg := range map[string]string{
 			"nope":                                  `"nope" isn't a ` + name + ` id or a ` + name + `'s web address`,
-			"0f81d935":                              `"0f81d935" isn't a ` + name + ` id or a ` + name + `'s web address`,
+			"0f81d93":                               `"0f81d93" isn't a ` + name + ` id or a ` + name + `'s web address`,
+			"0f81d93g":                              `"0f81d93g" isn't a ` + name + ` id or a ` + name + `'s web address`,
+			"-0f81d935":                             `"-0f81d935" isn't a ` + name + ` id or a ` + name + `'s web address`,
+			origin + "/" + name + "s/0f81d935":      `"` + origin + "/" + name + `s/…" isn't a ` + name + `'s web address`,
 			origin + "/" + other + "/" + id:         `"` + origin + "/" + other + `/…" isn't a ` + name + `'s web address`,
 			"https://evil.test/" + name + "s/" + id: "that " + name + " is on https://evil.test, but the Vora in use is " + origin + "; pass --url https://evil.test",
 		} {
 			if _, err := parse(ref, origin); !errors.Is(err, ErrBadRef) || err.Error() != msg {
 				t.Errorf("%s: %q = %v; want %q", name, ref, err, msg)
 			}
+		}
+	}
+}
+
+func TestIsFullID(t *testing.T) {
+	for s, want := range map[string]bool{
+		"0f81d935-f69b-47e2-9da3-2e5f54f5e7f0": true,
+		"0F81D935-F69B-47E2-9DA3-2E5F54F5E7F0": false,
+		"0f81d935":                             false,
+	} {
+		if got := IsFullID(s); got != want {
+			t.Errorf("IsFullID(%q) = %v, want %v", s, got, want)
 		}
 	}
 }

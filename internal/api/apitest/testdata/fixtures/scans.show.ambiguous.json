@@ -1,0 +1,22 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans/a1b2c3d4",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "ambiguous",
+        "matches": [
+          "a1b2c3d4-1111-4111-8111-111111111111",
+          "a1b2c3d4-2222-4222-8222-222222222222"
+        ],
+        "message": "That id starts more than one record. Give more of it."
+      }
+    },
+    "headers": {},
+    "status": 409
+  }
+}

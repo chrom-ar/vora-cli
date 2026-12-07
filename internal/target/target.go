@@ -178,11 +178,18 @@ var ErrBadRef = errors.New("not a reference")
 
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
-// ParseScan reads a scan's id, or its web address (<origin>/scans/<id>)
+// prefixRe is an id's first eight or more characters, in either case.
+var prefixRe = regexp.MustCompile(`^[0-9a-fA-F]{8}[0-9a-fA-F-]{0,28}$`)
+
+// IsFullID reports whether id is a whole id as Vora writes it, so that
+// writes and the live stream can use it without looking it up.
+func IsFullID(id string) bool { return uuidRe.MatchString(id) }
+
+// ParseScan reads a scan's id or its first eight or more characters, or its web address (<origin>/scans/<id>)
 // on the Vora at origin.
 func ParseScan(ref, origin string) (string, error) { return parseRef(ref, origin, "scan") }
 
-// ParseFinding reads a finding's id, or its web address
+// ParseFinding reads a finding's id or its first eight or more characters, or its web address
 // (<origin>/findings/<id>) on the Vora at origin.
 func ParseFinding(ref, origin string) (string, error) { return parseRef(ref, origin, "finding") }
 
@@ -195,7 +202,7 @@ func (e *BadRefError) Error() string { return e.Message }
 func (e *BadRefError) Is(target error) bool { return target == ErrBadRef }
 
 func parseRef(ref, origin, kind string) (string, error) {
-	if uuidRe.MatchString(ref) {
+	if prefixRe.MatchString(ref) {
 		return ref, nil
 	}
 	u, err := url.Parse(ref)

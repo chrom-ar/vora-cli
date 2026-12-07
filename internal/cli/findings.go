@@ -105,6 +105,9 @@ func newFindingsListCmd(a *app) *cobra.Command {
 				if err != nil {
 					return err
 				}
+				if id, err = fullScanID(ctx, tr, id); err != nil {
+					return err
+				}
 				query["scan_id"] = []string{id}
 			}
 			return printList(ctx, a, tr, "/findings", query, &l, findingTable, noFindings(status))
@@ -156,7 +159,8 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 		Short: "One finding in full: where, why, and how to fix it",
 		Long: "Prints a finding: its severity, status, category, place in the code, then its\n" +
 			"explanation, suggestion, evidence, regression tests and preventive controls.\n" +
-			"The finding is its id, or its web address on the Vora in use.",
+			"The finding is its id, its first eight or more characters, or its web\n" +
+			"address on the Vora in use.",
 		Example: "  vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1\n" +
 			"  vora findings show https://app.vora.chrom.ar/findings/3f1c9a52-… --json",
 		Args: oneArg,
@@ -243,8 +247,8 @@ func newFindingsDismissCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "dismiss <id|url>",
 		Short: "Dismiss a finding, with a reason and one of the six reason codes",
-		Example: "  vora findings dismiss 3f1c9a52-… --reason 'Sanitized first' --reason-code not_exploitable\n" +
-			"  vora findings dismiss 3f1c9a52-… --reason 'A test fixture' --reason-code false_positive --json",
+		Example: "  vora findings dismiss 3f1c9a52 --reason 'Sanitized first' --reason-code not_exploitable\n" +
+			"  vora findings dismiss 3f1c9a52 --reason 'A test fixture' --reason-code false_positive --json",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if reason == "" || code == "" {
@@ -268,7 +272,7 @@ func newFindingsAcceptCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:     "accept <id|url>",
 		Short:   "Accept a finding's risk, with a reason",
-		Example: "  vora findings accept 3f1c9a52-… --reason 'Known and scheduled'",
+		Example: "  vora findings accept 3f1c9a52 --reason 'Known and scheduled'",
 		Args:    oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if reason == "" {
@@ -287,7 +291,7 @@ func newFindingsReopenCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:     "reopen <id|url>",
 		Short:   "Reopen a dismissed or accepted finding",
-		Example: "  vora findings reopen 3f1c9a52-…",
+		Example: "  vora findings reopen 3f1c9a52",
 		Args:    oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
@@ -310,6 +314,9 @@ func (a *app) change(cmd *cobra.Command, ref string,
 	ctx := cmd.Context()
 	tr, err := a.inWorkspace(ctx)
 	if err != nil {
+		return err
+	}
+	if id, err = fullFindingID(ctx, tr, id); err != nil {
 		return err
 	}
 	a.forbidden = "change findings"

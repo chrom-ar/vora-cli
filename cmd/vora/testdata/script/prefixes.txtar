@@ -1,0 +1,37 @@
+# An id's first eight or more characters name a scan or a finding.
+# Writes and the live stream need the full id: vora looks it up first.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora scans.show.prefix
+exits 0 vora scans show 0f81d935
+stdout '^Scan 0f81d935 of acme/api on master$'
+
+fake-vora findings.show.prefix findings.dismiss.ok
+exits 0 vora findings dismiss 3f1c9a52 --reason 'Sanitized first' --reason-code not_exploitable
+stdout '^3f1c9a52 is dismissed \(not_exploitable\)\.$'
+
+fake-vora scans.show.prefix scans.show.ok findings.list.by_scan
+exits 0 vora scans follow 0f81d935
+stdout '^Scan 0f81d935 of acme/api on master finished: scanned'
+
+fake-vora scans.show.prefix findings.list.by_scan
+exits 0 vora findings list --scan 0f81d935 --status all
+stdout '3f1c9a52'
+
+# Several match: Vora's message, the matches, and a usage exit.
+fake-vora scans.show.ambiguous
+exits 2 vora scans show a1b2c3d4
+stderr '^error: That id starts more than one record\. Give more of it\.$'
+stderr '^  a1b2c3d4-1111-4111-8111-111111111111$'
+stderr '^  a1b2c3d4-2222-4222-8222-222222222222$'
+! stderr 'vora --help'
+! stdout .
+
+exits 2 vora scans show a1b2c3d4 --json
+stderr '^\{"error":\{"code":"ambiguous","matches":\["a1b2c3d4-1111-4111-8111-111111111111","a1b2c3d4-2222-4222-8222-222222222222"\],"message":"That id starts more than one record\. Give more of it\."\}\}$'
+
+# Too short is still a usage error, without asking Vora.
+exits 2 vora scans show 0f81d93
+stderr '"0f81d93" isn''t a scan id or a scan''s web address'

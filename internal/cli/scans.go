@@ -72,7 +72,8 @@ func newScansShowCmd(a *app) *cobra.Command {
 		Use:   "show <id|url>",
 		Short: "One scan: what it scanned, how it ended, its findings",
 		Long: "Prints a scan: its status, commit, times, findings by severity and, when it\n" +
-			"failed, why. The scan is its id, or its web address on the Vora in use.",
+			"failed, why. The scan is its id, its first eight or more characters, or\n" +
+			"its web address on the Vora in use.",
 		Example: "  vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0\n" +
 			"  vora scans show https://app.vora.chrom.ar/scans/0f81d935-… --json",
 		Args: oneArg,

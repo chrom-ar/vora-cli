@@ -277,3 +277,19 @@ func TestAccessLostCodes(t *testing.T) {
 		t.Errorf("hint = %q", got)
 	}
 }
+
+// An ambiguous prefix's matches are Vora's text: made safe in both forms.
+func TestAmbiguousMatchesAreMadeSafe(t *testing.T) {
+	err := &api.Error{Status: http.StatusConflict, Code: "ambiguous", Message: "Give more of it.", Matches: []string{"a1b2c3d4\x1b[2J"}}
+	for json, want := range map[bool]string{
+		false: "error: Give more of it.\n  a1b2c3d4�[2J\n",
+		true:  `{"error":{"code":"ambiguous","matches":["a1b2c3d4` + "�" + `[2J"],"message":"Give more of it."}}` + "\n",
+	} {
+		var stderr bytes.Buffer
+		a := &app{env: withDefaults(Env{Stderr: &stderr}), flags: globalFlags{json: json}}
+		a.reportError(err)
+		if stderr.String() != want {
+			t.Errorf("json=%v: stderr = %q, want %q", json, stderr.String(), want)
+		}
+	}
+}
