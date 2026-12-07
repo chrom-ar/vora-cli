@@ -76,6 +76,14 @@ func TestOrg(t *testing.T) {
 	if !errors.Is(err, ErrBadSlug) || err.Error() != `"a/b" isn't a slug` {
 		t.Errorf("a slash: %v", err)
 	}
+	for _, dots := range []string{".", ".."} {
+		if _, err := (&Resolver{API: two, FlagOrg: dots}).Org(ctx); !errors.Is(err, ErrBadSlug) {
+			t.Errorf("org %q: %v, want ErrBadSlug", dots, err)
+		}
+		if _, err := (&Resolver{API: two, FlagOrg: "acme", FlagWorkspace: dots}).Tenant(ctx); !errors.Is(err, ErrBadSlug) {
+			t.Errorf("workspace %q: %v, want ErrBadSlug", dots, err)
+		}
+	}
 }
 
 // The workspace: --workspace, VORA_WORKSPACE, the default while its

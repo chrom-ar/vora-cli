@@ -28,6 +28,7 @@
         "full_name": "acme/api",
         "id": "RepApi7Kq2Xp"
       },
+      "scope": "commit:5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f",
       "started_at": "2026-12-05T12:00:00Z",
       "status": "in_progress",
       "target_kind": "schedule",

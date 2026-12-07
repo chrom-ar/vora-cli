@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -183,5 +184,41 @@ func TestBranch(t *testing.T) {
 		if got := Branch(ref); got != want {
 			t.Errorf("Branch(%q) = %q, want %q", ref, got, want)
 		}
+	}
+}
+
+// A scan or a finding keeps the JSON Vora sent, for --json.
+func TestRawIsKept(t *testing.T) {
+	const scanJSON = `{"id":"0f81d935-f69b-47e2-9da3-2e5f54f5e7f0","status":"scanned","extra":1}`
+	var s Scan
+	if err := json.Unmarshal([]byte(scanJSON), &s); err != nil || s.Status != "scanned" || string(s.Raw) != scanJSON {
+		t.Errorf("scan = %+v (raw %s), %v", s, s.Raw, err)
+	}
+	const findingJSON = `{"id":"3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1","severity":"high"}`
+	var f Finding
+	if err := json.Unmarshal([]byte(findingJSON), &f); err != nil || f.Severity != "high" || string(f.Raw) != findingJSON {
+		t.Errorf("finding = %+v (raw %s), %v", f, f.Raw, err)
+	}
+}
+
+// A scan's findings, every page, oldest first.
+func TestScanFindingsOldestFirst(t *testing.T) {
+	tr, f := tenant(t, map[string][]*answer{"GET /orgs/acme/workspaces/produccion/findings": {
+		ok(`{"data":[{"id":"c"},{"id":"b"}],"next_cursor":"next"}`),
+		ok(`{"data":[{"id":"a"}],"next_cursor":null}`),
+	}})
+	fs, err := tr.ScanFindings(context.Background(), "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, x := range fs {
+		ids = append(ids, x.ID)
+	}
+	if strings.Join(ids, ",") != "a,b,c" {
+		t.Errorf("ids = %v, want a, b, c", ids)
+	}
+	if got := f.calls[0].Query; got != "scan_id=0f81d935-f69b-47e2-9da3-2e5f54f5e7f0" {
+		t.Errorf("query = %q", got)
 	}
 }

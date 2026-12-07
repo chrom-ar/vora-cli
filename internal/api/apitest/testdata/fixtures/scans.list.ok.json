@@ -27,6 +27,7 @@
             "full_name": "acme/api",
             "id": "RepApi7Kq2Xp"
           },
+          "scope": null,
           "started_at": "2026-12-05T12:00:00Z",
           "status": "in_progress",
           "target_kind": "push",
@@ -51,6 +52,7 @@
             "full_name": "acme/api",
             "id": "RepApi7Kq2Xp"
           },
+          "scope": null,
           "started_at": "2026-12-05T12:00:00Z",
           "status": "scanned",
           "target_kind": "push",
@@ -75,6 +77,7 @@
             "full_name": "acme/web",
             "id": "RepWeb7Kq2Xq"
           },
+          "scope": null,
           "started_at": "2026-12-05T12:00:00Z",
           "status": "failed",
           "target_kind": "push",

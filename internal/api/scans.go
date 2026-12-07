@@ -2,8 +2,10 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -15,6 +17,9 @@ type Scan struct {
 	Status     string `json:"status"`
 	TargetKind string `json:"target_kind"`
 	Ref        string `json:"ref"`
+	// Scope is "" for the repository's findings, else branch:<name> or
+	// commit:<sha>: a requested scan whose findings are kept apart.
+	Scope      string `json:"scope"`
 	HeadSHA    string `json:"head_sha"`
 	BaseSHA    string `json:"base_sha"`
 	Repository struct {
@@ -29,6 +34,18 @@ type Scan struct {
 	CompletedAt   string         `json:"completed_at"`
 	WebURL        string         `json:"web_url"`
 	Error         string         `json:"error"`
+
+	Raw json.RawMessage `json:"-"` // The scan as Vora sent it.
+}
+
+// UnmarshalJSON decodes a scan and keeps its JSON in Raw.
+func (s *Scan) UnmarshalJSON(b []byte) error {
+	type plain Scan
+	if err := json.Unmarshal(b, (*plain)(s)); err != nil {
+		return err
+	}
+	s.Raw = slices.Clone(b)
+	return nil
 }
 
 // PullRequest is the merge request a scan is of, as the API names it.

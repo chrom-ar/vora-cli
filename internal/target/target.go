@@ -77,7 +77,7 @@ func (r *Resolver) Org(ctx context.Context) (string, error) {
 		return r.org, nil
 	}
 	if given := first(r.FlagOrg, r.EnvOrg, r.Default.Org); given != "" {
-		if strings.Contains(given, "/") {
+		if !isSlug(given) {
 			return "", &BadSlugError{Slug: given}
 		}
 		r.org, r.orgDefault = given, first(r.FlagOrg, r.EnvOrg) == ""
@@ -128,7 +128,7 @@ func (r *Resolver) workspaceOf(ctx context.Context, org string) (string, error) 
 		def = r.Default.Workspace
 	}
 	if given := first(r.FlagWorkspace, r.EnvWorkspace, def); given != "" {
-		if strings.Contains(given, "/") {
+		if !isSlug(given) {
 			return "", &BadSlugError{Slug: given}
 		}
 		return given, nil
@@ -222,3 +222,7 @@ var idRe = regexp.MustCompile(`^[2-9A-HJ-NP-Za-km-z]{12}$`)
 
 // IsID reports whether s is shaped like a Vora id.
 func IsID(s string) bool { return idRe.MatchString(s) }
+
+// isSlug reports whether s can be a slug in a path: no slash, and not a
+// dot segment.
+func isSlug(s string) bool { return !strings.Contains(s, "/") && s != "." && s != ".." }

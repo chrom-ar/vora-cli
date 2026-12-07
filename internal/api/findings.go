@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 )
 
 // Finding is one finding as a list shows it; read on its own it also
@@ -19,8 +20,11 @@ type Finding struct {
 		ID       string `json:"id"`
 		FullName string `json:"full_name"`
 	} `json:"repository"`
-	TargetKind       string `json:"target_kind"`
-	Ref              string `json:"ref"`
+	TargetKind string `json:"target_kind"`
+	Ref        string `json:"ref"`
+	// Scope is "" for the repository's findings, else branch:<name> or
+	// commit:<sha>: found by a requested scan, kept apart.
+	Scope            string `json:"scope"`
 	HeadSHA          string `json:"head_sha"`
 	Severity         string `json:"severity"`
 	Category         string `json:"category"`
@@ -42,6 +46,28 @@ type Finding struct {
 	PreventiveControls []string        `json:"preventive_controls"`
 	Evidence           json.RawMessage `json:"evidence"`
 	Detail             *FindingDetail  `json:"detail"`
+
+	Raw json.RawMessage `json:"-"` // The finding as Vora sent it.
+}
+
+// UnmarshalJSON decodes a finding and keeps its JSON in Raw.
+func (f *Finding) UnmarshalJSON(b []byte) error {
+	type plain Finding
+	if err := json.Unmarshal(b, (*plain)(f)); err != nil {
+		return err
+	}
+	f.Raw = slices.Clone(b)
+	return nil
+}
+
+// ScanFindings is every finding of a scan, oldest first.
+func (t *Tenant) ScanFindings(ctx context.Context, scanID string) ([]Finding, error) {
+	p, err := t.Findings(ctx, Query{"scan_id": {scanID}}, true)
+	if err != nil {
+		return nil, err
+	}
+	slices.Reverse(p.Items)
+	return p.Items, nil
 }
 
 // Location is the finding's place in the code: path:start, or

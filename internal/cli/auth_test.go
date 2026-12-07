@@ -101,6 +101,7 @@ type fakeLogin struct {
 	*httptest.Server
 	tokens  []string
 	me      string
+	onMe    func(*http.Request) // Called as /me is asked, before it answers.
 	other   string
 	mu      sync.Mutex
 	revoked []string
@@ -121,6 +122,9 @@ func newFakeLogin(t *testing.T, me string, tokens ...string) *fakeLogin {
 			}
 			fmt.Fprintf(w, `{"token":%q,"user":%s}`, tok, ada)
 		case "/api/v1/me":
+			if f.onMe != nil {
+				f.onMe(r)
+			}
 			_, _ = io.WriteString(w, f.me)
 		case "/api/v1/me/token":
 			f.mu.Lock()
@@ -177,6 +181,21 @@ func TestLoginRevokesATokenItCannotKeep(t *testing.T) {
 	if stdout.Len() != 0 {
 		t.Errorf("stdout = %q, want nothing", stdout.String())
 	}
+	if want := []string{"Bearer vorap_test_token"}; !slices.Equal(f.revocations(), want) {
+		t.Errorf("revoked %q, want %q", f.revocations(), want)
+	}
+}
+
+// Ctrl-C after the grant, before it is kept: the token is still revoked.
+func TestLoginInterruptedRevokesTheToken(t *testing.T) {
+	f := newFakeLogin(t, noOrganizations, "vorap_test_token")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	f.onMe = func(r *http.Request) {
+		cancel()
+		<-r.Context().Done() // vora gave up on /me: it never answers.
+	}
+	Run(ctx, []string{"login", "--url", f.URL}, loginEnv(t, f))
 	if want := []string{"Bearer vorap_test_token"}; !slices.Equal(f.revocations(), want) {
 		t.Errorf("revoked %q, want %q", f.revocations(), want)
 	}

@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/chrom-ar/vora-cli/internal/api"
+	"github.com/chrom-ar/vora-cli/internal/render"
 	"github.com/spf13/cobra"
 )
 
@@ -63,7 +64,7 @@ func printList[T any](ctx context.Context, a *app, tr *api.Tenant, suffix string
 		a.out("%s", table(page.Items))
 	}
 	if page.NextCursor != "" {
-		fmt.Fprintf(a.env.Stderr, "More: --cursor %s\n", page.NextCursor)
+		fmt.Fprintf(a.env.Stderr, "More: --cursor %s\n", render.Safe(page.NextCursor))
 	}
 	return nil
 }

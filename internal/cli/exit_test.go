@@ -9,6 +9,8 @@ import (
 
 	"github.com/chrom-ar/vora-cli/internal/api"
 	"github.com/chrom-ar/vora-cli/internal/auth"
+	"github.com/chrom-ar/vora-cli/internal/channel"
+	"github.com/chrom-ar/vora-cli/internal/follow"
 	"github.com/chrom-ar/vora-cli/internal/target"
 )
 
@@ -188,10 +190,69 @@ func TestHintsForScansAndFindings(t *testing.T) {
 		"already running": {&app{}, &api.Error{Status: http.StatusConflict, Code: "scan_in_progress", Message: "A scan of that commit is already queued or running.", ScanID: "71992ec0-b1e4-4569-b4c9-b2946c3b31b1"}, "it's already running: vora scans show 71992ec0-b1e4-4569-b4c9-b2946c3b31b1"},
 		"where to sign":   {&app{}, &api.Error{Status: http.StatusForbidden, Code: "signature_required", Message: "Your organization requires a signature for this change. Make it in the web app.", URL: "https://vora.test/findings/x"}, "only you can sign it, in the browser: https://vora.test/findings/x"},
 		"not allowed":     {&app{tenant: &target.Tenant{Org: "acme"}, forbidden: "start scans"}, &api.Error{Status: http.StatusForbidden, Code: "forbidden", Message: "Your role doesn't allow that."}, "ask an admin of acme to let you start scans"},
+		"a hostile id":    {&app{}, &api.Error{Status: http.StatusConflict, Code: "scan_in_progress", ScanID: "x\x1b[2J"}, "it's already running: vora scans show x�[2J"},
+		"a hostile org":   {&app{tenant: &target.Tenant{Org: "a\x1bb"}, forbidden: "read findings"}, &api.Error{Status: http.StatusForbidden, Code: "forbidden"}, "ask an admin of a�b to let you read findings"},
 		"protected":       {&app{}, &api.Error{Status: http.StatusForbidden, Code: "protected_finding", Message: "An agent can't dismiss or accept this finding. A person must."}, "only a person can change this finding: run vora login without --agent"},
 	} {
 		if got := tc.app.hint(tc.err); got != tc.want {
 			t.Errorf("%s: hint = %q, want %q", name, got, tc.want)
 		}
+	}
+}
+
+// Under --json, the running scan's id is in the error, for agents.
+func TestJSONErrorNamesTheRunningScan(t *testing.T) {
+	var stderr bytes.Buffer
+	a := &app{env: withDefaults(Env{Stderr: &stderr}), flags: globalFlags{json: true}}
+	a.reportError(&api.Error{Status: http.StatusConflict, Code: "scan_in_progress", Message: "Already running.", ScanID: "71992ec0-b1e4-4569-b4c9-b2946c3b31b1"})
+	if want := `{"error":{"code":"scan_in_progress","message":"Already running.","scan_id":"71992ec0-b1e4-4569-b4c9-b2946c3b31b1"}}` + "\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	}
+}
+
+// A scan that failed, or --fail-on matching, exits 4: a JSON line under
+// --json; otherwise the fail-on message alone, and nothing for a failed
+// scan, whose summary already said it.
+func TestScanErrorExits4(t *testing.T) {
+	failOn := scanError{code: "fail_on", message: "2 findings at or above high: 3f1c9a52, bf080ece"}
+	failed := scanError{code: "scan_failed", message: "The clone timed out."}
+	for _, e := range []scanError{failOn, failed} {
+		if code, kind := classify(e); code != ExitScan || kind != e.code {
+			t.Errorf("classify(%s) = %d, %q", e.code, code, kind)
+		}
+	}
+	for _, tc := range []struct {
+		err  scanError
+		json bool
+		want string
+	}{
+		{failOn, true, `{"error":{"code":"fail_on","message":"2 findings at or above high: 3f1c9a52, bf080ece"}}` + "\n"},
+		{failed, true, `{"error":{"code":"scan_failed","message":"The clone timed out."}}` + "\n"},
+		{failOn, false, "2 findings at or above high: 3f1c9a52, bf080ece\n"},
+		{failed, false, ""},
+	} {
+		var stderr bytes.Buffer
+		a := &app{env: withDefaults(Env{Stderr: &stderr}), flags: globalFlags{json: tc.json}}
+		a.reportError(tc.err)
+		if stderr.String() != tc.want {
+			t.Errorf("%s, json %v: stderr = %q, want %q", tc.err.code, tc.json, stderr.String(), tc.want)
+		}
+	}
+}
+
+// A token revoked while following exits 3, saying to sign in again.
+func TestRevokedWhileFollowing(t *testing.T) {
+	lost := &follow.AccessLostError{Code: "unauthorized"}
+	if code, kind := classify(lost); code != ExitAuth || kind != "unauthorized" {
+		t.Errorf("classify = %d, %q", code, kind)
+	}
+	if got := (&app{}).hint(lost); got != "run: vora login" {
+		t.Errorf("hint = %q", got)
+	}
+	if code, _ := classify(&follow.AccessLostError{Code: "not_found"}); code != ExitError {
+		t.Errorf("not_found: exit %d", code)
+	}
+	if code, _ := classify(&channel.JoinError{Code: "forbidden"}); code != ExitError {
+		t.Errorf("a refused join: exit %d", code)
 	}
 }

@@ -68,7 +68,7 @@ func newFindingsCmd(a *app) *cobra.Command {
 
 func newFindingsListCmd(a *app) *cobra.Command {
 	var l listFlags
-	var status, severity, category, repo, scan, q string
+	var status, severity, category, repo, scan, scope, q string
 	c := &cobra.Command{
 		Use:     "list",
 		Short:   "The open findings of this workspace, newest first",
@@ -92,7 +92,7 @@ func newFindingsListCmd(a *app) *cobra.Command {
 				return err
 			}
 			a.forbidden = "read findings"
-			query := api.Query{"status": sq["status"], "severity": levels, "category": {category}, "q": {q}}
+			query := api.Query{"status": sq["status"], "severity": levels, "category": {category}, "scope": {scope}, "q": {q}}
 			if repo != "" {
 				r, err := a.repository(ctx, tr, repo)
 				if err != nil {
@@ -116,6 +116,7 @@ func newFindingsListCmd(a *app) *cobra.Command {
 	c.Flags().StringVar(&category, "category", "", "only this category: credentials, weak_crypto, injection, auth, logic, agent_manipulation or other")
 	c.Flags().StringVar(&repo, "repo", "", "only one repository's, by its full name or id")
 	c.Flags().StringVar(&scan, "scan", "", "only one scan's, by its id or web address")
+	c.Flags().StringVar(&scope, "scope", "", "the findings kept apart for branch:<name> or commit:<sha>, not the repository's")
 	c.Flags().StringVar(&q, "q", "", "only findings whose text matches")
 	return c
 }
@@ -140,8 +141,14 @@ func findingTable(fs []api.Finding) string {
 	return render.Table([]string{"ID", "SEVERITY", "STATUS", "REPOSITORY", "LOCATION", "TITLE"}, rows)
 }
 
-// where is a finding's place in a table: its path and first line.
-func where(f api.Finding) string { return fmt.Sprintf("%s:%d", f.FilePath, f.LineStart) }
+// where is a finding's place in a table: its path and first line, if
+// it has one.
+func where(f api.Finding) string {
+	if f.LineStart == 0 {
+		return f.FilePath
+	}
+	return fmt.Sprintf("%s:%d", f.FilePath, f.LineStart)
+}
 
 func newFindingsShowCmd(a *app) *cobra.Command {
 	return &cobra.Command{
@@ -152,7 +159,7 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 			"The finding is its id, or its web address on the Vora in use.",
 		Example: "  vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1\n" +
 			"  vora findings show https://app.vora.chrom.ar/findings/3f1c9a52-… --json",
-		Args: argsBetween(1, 1),
+		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := a.findingRef(args[0])
 			if err != nil {
@@ -171,10 +178,7 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 				return a.printJSON(raw)
 			}
 			a.out("%s  %s", shortID(f.ID), render.Safe(f.Title))
-			status := f.Status
-			if f.StatusReason != "" {
-				status += fmt.Sprintf(" (%s): %s", f.StatusReasonCode, f.StatusReason)
-			}
+			status := statusText(f)
 			repository := f.Repository.FullName
 			if f.Ref != "" {
 				repository += " on " + api.Branch(f.Ref)
@@ -241,7 +245,7 @@ func newFindingsDismissCmd(a *app) *cobra.Command {
 		Short: "Dismiss a finding, with a reason and one of the six reason codes",
 		Example: "  vora findings dismiss 3f1c9a52-… --reason 'Sanitized first' --reason-code not_exploitable\n" +
 			"  vora findings dismiss 3f1c9a52-… --reason 'A test fixture' --reason-code false_positive --json",
-		Args: argsBetween(1, 1),
+		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if reason == "" || code == "" {
 				return usageError{errors.New("dismiss needs --reason and --reason-code")}
@@ -251,7 +255,7 @@ func newFindingsDismissCmd(a *app) *cobra.Command {
 			}
 			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
 				return tr.DismissFinding(ctx, id, reason, code)
-			}, func(f *api.Finding) string { return fmt.Sprintf("dismissed (%s).", f.StatusReasonCode) })
+			}, func(f *api.Finding) string { return fmt.Sprintf("dismissed (%s).", render.Safe(f.StatusReasonCode)) })
 		},
 	}
 	c.Flags().StringVar(&reason, "reason", "", "why, in a few words")
@@ -265,7 +269,7 @@ func newFindingsAcceptCmd(a *app) *cobra.Command {
 		Use:     "accept <id|url>",
 		Short:   "Accept a finding's risk, with a reason",
 		Example: "  vora findings accept 3f1c9a52-… --reason 'Known and scheduled'",
-		Args:    argsBetween(1, 1),
+		Args:    oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if reason == "" {
 				return usageError{errors.New("accept needs --reason")}
@@ -284,7 +288,7 @@ func newFindingsReopenCmd(a *app) *cobra.Command {
 		Use:     "reopen <id|url>",
 		Short:   "Reopen a dismissed or accepted finding",
 		Example: "  vora findings reopen 3f1c9a52-…",
-		Args:    argsBetween(1, 1),
+		Args:    oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
 				return tr.ReopenFinding(ctx, id)
@@ -318,4 +322,17 @@ func (a *app) change(cmd *cobra.Command, ref string,
 	}
 	a.out("%s is %s", shortID(f.ID), became(f))
 	return nil
+}
+
+// statusText is a finding's status, with its reason code and reason
+// when it has them.
+func statusText(f *api.Finding) string {
+	s := f.Status
+	if f.StatusReasonCode != "" {
+		s += " (" + f.StatusReasonCode + ")"
+	}
+	if f.StatusReason != "" {
+		s += ": " + f.StatusReason
+	}
+	return s
 }

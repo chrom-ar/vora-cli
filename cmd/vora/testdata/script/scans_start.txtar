@@ -1,5 +1,5 @@
 # vora scans start: a scan of a branch, a commit or a merge request. It
-# doesn't ask. (--follow and --fail-on come with following a scan.)
+# doesn't ask.
 env VORA_TOKEN=vorap_test_token_laptop
 env VORA_ORG=acme
 env VORA_WORKSPACE=produccion
@@ -19,7 +19,7 @@ stdout '"id": "ab12cd34-5678-4ef9-8a01-23456789abcd"'
 # A commit, a merge request, and a repository by its id.
 fake-vora repositories.search_api scans.start.commit scans.start.merge_request scans.start.ok
 exits 0 vora scans start acme/api --sha 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f
-stdout '^Started scan ab12cd34 of acme/api on commit 5e6f7a8b9c0d\.$'
+stdout '^Started scan ab12cd34 of acme/api on commit 5e6f7a8b9c0d \(kept apart: commit:5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f\)\.$'
 exits 0 vora scans start acme/api --pr 166
 stdout '^Started scan ab12cd34 of acme/api on #166\.$'
 exits 0 vora scans start RepApi7Kq2Xp --ref master
@@ -69,3 +69,30 @@ fake-vora repositories.search_api scans.start.forbidden
 exits 1 vora scans start acme/api --ref master
 stderr '^error: Your role doesn''t allow that\.$'
 stderr '^ask an admin of acme to let you start scans$'
+
+# --follow: start it, then follow it until it ends (this one has ended
+# by the time it is read, so no live stream is needed).
+fake-vora repositories.search_api scans.start.ok scans.show.started_ended findings.list.by_scan_started
+exits 0 vora scans start acme/api --ref master --follow
+stdout '^Started scan ab12cd34 of acme/api on master\.$'
+stdout '^Scan ab12cd34 of acme/api on master finished: scanned, 0 findings\.$'
+! stderr 'Watch it'
+
+# Under --json, stdout stays one JSON object per line.
+fake-vora repositories.search_api scans.start.ok scans.show.started_ended findings.list.by_scan_started
+exits 0 vora scans start acme/api --ref master --follow --json
+stdout '^\{"base_sha":.*"id":"ab12cd34-5678-4ef9-8a01-23456789abcd".*\}$'
+stdout '^\{"event":"ended","data":\{"scan":\{.*"status":"scanned"'
+! stdout '^  '
+
+# --fail-on needs --follow, and a known level; both are checked first.
+exits 2 vora scans start acme/api --ref master --fail-on high
+stderr '--fail-on needs --follow'
+exits 2 vora scans start acme/api --ref master --follow --fail-on huge
+stderr 'unknown severity "huge"'
+
+# A scan of another branch is kept apart from the repository's findings,
+# and vora says so.
+fake-vora repositories.search_api scans.start.branch
+exits 0 vora scans start acme/api --ref feat/export
+stdout '^Started scan ab12cd34 of acme/api on feat/export \(kept apart: branch:feat/export\)\.$'

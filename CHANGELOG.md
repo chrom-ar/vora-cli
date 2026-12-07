@@ -34,3 +34,12 @@ What changed in each release of `vora`, for the people who use it.
 - `vora findings dismiss`, `accept` and `reopen` change a finding's
   status; a dismissal names one of six reason codes. Where your
   organization signs the change, vora gives the page to sign on.
+- `vora scans follow` follows a scan live until it ends: its findings as
+  they are recorded or change, then how it ended. `vora scans start
+  --follow` does it after starting one. `--fail-on high` (or another
+  level) exits 4 when open findings that severe are left, and a failed
+  scan exits 4, for CI. `--json` prints one event per line.
+- A scan of another branch or commit keeps its findings apart from the
+  repository's; `vora scans start` and `scans show` say so, and
+  `--scope branch:<name>` (or `commit:<sha>`) on `scans list` and
+  `findings list` shows them.

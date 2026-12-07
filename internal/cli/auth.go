@@ -2,6 +2,7 @@ package cli
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"net/url"
@@ -63,7 +64,7 @@ func newLoginCmd(a *app) *cobra.Command {
 			}
 			if err != nil {
 				// Not stored: the new token mustn't stay valid on the server either.
-				_ = c.RevokeToken(ctx)
+				_ = c.RevokeToken(context.WithoutCancel(ctx))
 				return err
 			}
 			if previous != "" && previous != grant.Token {

@@ -18,7 +18,7 @@ func newUseCmd(a *app) *cobra.Command {
 		Long: "Set the organization and workspace that commands use on this Vora when --org, --workspace,\n" +
 			"VORA_ORG and VORA_WORKSPACE don't say. Without an argument, show it.",
 		Example: "  vora use acme/api\n  vora use acme\n  vora use\n  vora use --clear",
-		Args:    argsBetween(0, 1),
+		Args:    optionalArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s, err := a.resolve()
 			if err != nil {

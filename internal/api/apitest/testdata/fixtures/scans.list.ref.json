@@ -1,0 +1,97 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": [
+      [
+        "ref",
+        "master"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "base_sha": null,
+          "by_severity": {
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0
+          },
+          "completed_at": null,
+          "findings_count": 0,
+          "head_sha": "30d3c2944898c9bb64c51ea4c2b1bc0a2598334f",
+          "id": "71992ec0-b1e4-4569-b4c9-b2946c3b31b1",
+          "private": false,
+          "pull_request": null,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "scope": null,
+          "started_at": "2026-12-05T12:00:00Z",
+          "status": "in_progress",
+          "target_kind": "push",
+          "web_url": "http://vora.test/scans/71992ec0-b1e4-4569-b4c9-b2946c3b31b1"
+        },
+        {
+          "base_sha": null,
+          "by_severity": {
+            "high": 2,
+            "info": 0,
+            "low": 6,
+            "medium": 4
+          },
+          "completed_at": "2026-12-05T12:00:00Z",
+          "findings_count": 12,
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "private": false,
+          "pull_request": null,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "scope": null,
+          "started_at": "2026-12-05T12:00:00Z",
+          "status": "scanned",
+          "target_kind": "push",
+          "web_url": "http://vora.test/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0"
+        },
+        {
+          "base_sha": null,
+          "by_severity": {
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0
+          },
+          "completed_at": "2026-12-05T12:00:00Z",
+          "findings_count": 0,
+          "head_sha": "c1d2e3f4a5b6478899aabbccddeeff0011223344",
+          "id": "96a53c7b-f057-4b96-8e51-619ce9f7061e",
+          "private": false,
+          "pull_request": null,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/web",
+            "id": "RepWeb7Kq2Xq"
+          },
+          "scope": null,
+          "started_at": "2026-12-05T12:00:00Z",
+          "status": "failed",
+          "target_kind": "push",
+          "web_url": "http://vora.test/scans/96a53c7b-f057-4b96-8e51-619ce9f7061e"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

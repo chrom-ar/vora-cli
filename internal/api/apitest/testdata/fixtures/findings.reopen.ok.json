@@ -29,6 +29,7 @@
       },
       "repository_id": "RepApi7Kq2Xp",
       "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+      "scope": null,
       "severity": "high",
       "status": "open",
       "status_changed_at": "2026-12-05T12:00:00Z",

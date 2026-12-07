@@ -53,12 +53,25 @@ are possible, the command says which and exits 2.
 ```sh
 vora repos list                                   # what a scan needs
 vora scans start acme/api --ref main              # a branch's head
+vora scans start acme/api --ref main --follow     # then follow it live
 vora scans start acme/api --pr 166                # a merge request
 vora scans start acme/api --sha 30d3c294…         # a commit
 vora scans list                                   # newest first
 vora scans list --status failed acme/web
 vora scans show 71992ec0-b1e4-4569-b4c9-b2946c3b31b1
+vora scans follow 71992ec0-b1e4-4569-b4c9-b2946c3b31b1   # live, until it ends
 ```
+
+`vora scans follow` prints the scan's findings as they are recorded or
+change, then how it ended; `--json` prints one event per line. In CI,
+`vora scans start acme/api --ref main --follow --fail-on high` exits 4
+when the scan failed, or when open findings that severe are left once it
+ends. Ctrl-C stops following, not the scan.
+
+A scan of a branch other than the default one, or of a commit other
+than its head, keeps its findings apart from the repository's: vora
+says so when it starts, and `--scope branch:<name>` (or
+`commit:<sha>`) lists them, on `scans list` and `findings list`.
 
 A repository is named by its full name or its id. A scan by its id or
 by its web address. Tables show the first eight characters of an id.
@@ -107,7 +120,8 @@ on stderr) and `--all` (every page).
 network), or there is no organization or workspace; `2` a usage mistake,
 an invalid parameter, or several organizations or workspaces to choose
 from; `3` not signed in, a rejected or revoked token, a read-only token
-asked to change something, or a sign-in denied or expired.
+asked to change something, or a sign-in denied or expired; `4` the scan
+`scans follow` followed failed, or `--fail-on` matched.
 
 ## Development
 

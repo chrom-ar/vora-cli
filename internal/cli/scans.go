@@ -16,17 +16,17 @@ var scanStatuses = []string{"in_progress", "scanned", "failed", "skipped"}
 
 func newScansCmd(a *app) *cobra.Command {
 	return group("scans", "The scans of this workspace", "  vora scans list\n  vora scans show <id>\n  vora scans start acme/api --ref main",
-		newScansListCmd(a), newScansShowCmd(a), newScansStartCmd(a))
+		newScansListCmd(a), newScansShowCmd(a), newScansStartCmd(a), newScansFollowCmd(a))
 }
 
 func newScansListCmd(a *app) *cobra.Command {
 	var l listFlags
-	var status, ref string
+	var status, ref, scope string
 	c := &cobra.Command{
 		Use:     "list",
 		Short:   "This workspace's scans, newest first",
 		Example: "  vora scans list\n  vora scans list --status failed --json\n  vora scans list acme/api",
-		Args:    argsBetween(0, 1),
+		Args:    optionalArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := oneOf("scan status", status, scanStatuses...); err != nil {
 				return err
@@ -37,7 +37,7 @@ func newScansListCmd(a *app) *cobra.Command {
 				return err
 			}
 			a.forbidden = "read findings"
-			query := api.Query{"status": {status}, "ref": {ref}}
+			query := api.Query{"status": {status}, "ref": {ref}, "scope": {scope}}
 			if len(args) == 1 {
 				r, err := a.repository(ctx, tr, args[0])
 				if err != nil {
@@ -53,6 +53,7 @@ func newScansListCmd(a *app) *cobra.Command {
 	l.add(c)
 	c.Flags().StringVar(&status, "status", "", "only these: in_progress, scanned, failed or skipped")
 	c.Flags().StringVar(&ref, "ref", "", "only scans of this branch or tag")
+	c.Flags().StringVar(&scope, "scope", "", "only scans kept apart for branch:<name> or commit:<sha>")
 	return c
 }
 
@@ -74,7 +75,7 @@ func newScansShowCmd(a *app) *cobra.Command {
 			"failed, why. The scan is its id, or its web address on the Vora in use.",
 		Example: "  vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0\n" +
 			"  vora scans show https://app.vora.chrom.ar/scans/0f81d935-… --json",
-		Args: argsBetween(1, 1),
+		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := a.scanRef(args[0])
 			if err != nil {
@@ -100,7 +101,7 @@ func newScansShowCmd(a *app) *cobra.Command {
 					s.FindingsCount, s.BySeverity["high"], s.BySeverity["medium"], s.BySeverity["low"], s.BySeverity["info"])
 			}
 			for _, line := range [][2]string{
-				{"Status", s.Status}, {"Commit", s.HeadSHA}, {"Started", when(s.StartedAt)},
+				{"Status", s.Status}, {"Scope", keptApart(s.Scope)}, {"Commit", s.HeadSHA}, {"Started", when(s.StartedAt)},
 				{"Finished", when(s.CompletedAt)}, {"Findings", findings}, {"Error", s.Error}, {"URL", s.WebURL},
 			} {
 				if line[1] != "" {
@@ -113,23 +114,32 @@ func newScansShowCmd(a *app) *cobra.Command {
 }
 
 func newScansStartCmd(a *app) *cobra.Command {
-	var ref, sha, pr string
+	var ref, sha, pr, failOn string
+	var followIt bool
 	c := &cobra.Command{
 		Use:   "start <repository>",
 		Short: "Start a scan of a branch, a commit or a merge request",
 		Long: "Starts a scan now, of a branch (its head), a commit or a merge request, and prints\n" +
 			"it. Nothing is asked. A commit already queued or running is refused, and vora\n" +
-			"says which scan. The repository is its full name or its id.",
+			"says which scan. The repository is its full name or its id. --follow then follows\n" +
+			"it as vora scans follow does, --fail-on included.",
 		Example: "  vora scans start acme/api --ref main\n" +
 			"  vora scans start acme/api --pr 166\n" +
-			"  vora scans start acme/api --sha 30d3c2944898c9bb64c51ea4c2b1bc0a2598334f",
-		Args: argsBetween(1, 1),
+			"  vora scans start acme/api --sha 30d3c2944898c9bb64c51ea4c2b1bc0a2598334f\n" +
+			"  vora scans start acme/api --ref master --follow --fail-on high",
+		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			targets := 0
 			for _, set := range []bool{ref != "", sha != "", pr != ""} {
 				if set {
 					targets++
 				}
+			}
+			if failOn != "" && !followIt {
+				return usageError{errors.New("--fail-on needs --follow")}
+			}
+			if err := oneOf("severity", failOn, severities...); err != nil {
+				return err
 			}
 			if targets != 1 {
 				return usageError{errors.New("pass one of --ref, --sha or --pr")}
@@ -158,21 +168,36 @@ func newScansStartCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if a.flags.json {
+			switch {
+			case a.flags.json && followIt:
+				if err := a.jsonLine(raw); err != nil {
+					return err
+				}
+			case a.flags.json:
 				return a.printJSON(raw)
+			default:
+				on := s.Target()
+				if ref == "" && pr == "" {
+					on = "commit " + on
+				}
+				apart := ""
+				if s.Scope != "" {
+					apart = " (" + keptApart(s.Scope) + ")"
+				}
+				a.out("Started scan %s of %s on %s%s.", shortID(s.ID), render.Safe(s.Repository.FullName), render.Safe(on), apart)
 			}
-			on := s.Target()
-			if ref == "" && pr == "" {
-				on = "commit " + on
+			if !followIt {
+				a.progress("Watch it: vora scans follow %s", render.Safe(s.ID))
+				return nil
 			}
-			a.out("Started scan %s of %s on %s.", shortID(s.ID), render.Safe(s.Repository.FullName), render.Safe(on))
-			a.progress("Watch it: vora scans follow %s", s.ID)
-			return nil
+			return a.followScan(ctx, tr, s.ID, failOn)
 		},
 	}
 	c.Flags().StringVar(&ref, "ref", "", "scan this branch's head")
 	c.Flags().StringVar(&sha, "sha", "", "scan this commit (40 hexadecimal characters)")
 	c.Flags().StringVar(&pr, "pr", "", "scan this merge request (its number)")
+	c.Flags().BoolVar(&followIt, "follow", false, "then follow it until it ends")
+	c.Flags().StringVar(&failOn, "fail-on", "", "with --follow: exit 4 if open findings this severe or worse are left")
 	return c
 }
 
@@ -180,4 +205,13 @@ func newScansStartCmd(a *app) *cobra.Command {
 func isSHA(s string) bool {
 	b, err := hex.DecodeString(s)
 	return err == nil && len(b) == 20
+}
+
+// keptApart says a scan's findings are kept apart from the repository's,
+// and for what; "" when they aren't.
+func keptApart(scope string) string {
+	if scope == "" {
+		return ""
+	}
+	return "kept apart: " + render.Safe(scope)
 }

@@ -113,7 +113,8 @@ one. Credentials: VORA_TOKEN, else the token vora login stored.
 
 Exit codes: 0 done, 1 Vora refused or failed, 2 wrong usage, 3 not
 signed in, a rejected or revoked token, or a read-only token asked to
-change something.`
+change something; scans follow adds 4: the scan failed or --fail-on
+matched.`
 
 func newRootCmd(a *app) *cobra.Command {
 	root := &cobra.Command{
@@ -123,7 +124,7 @@ func newRootCmd(a *app) *cobra.Command {
 		Example: "  vora login\n" +
 			"  vora orgs list\n" +
 			"  vora use acme/api\n" +
-			"  vora scans start acme/api --ref master\n" +
+			"  vora scans start acme/api --ref master --follow\n" +
 			"  vora findings list --severity high\n" +
 			"  vora findings show 3f1c9a52 --json",
 		Version: fmt.Sprintf("%s (commit %s, built %s)",
@@ -238,14 +239,20 @@ func (a *app) upgradeHint() string {
 	})
 }
 
-// argsBetween wants min to max arguments, named in usage.
-func argsBetween(minN, maxN int) cobra.PositionalArgs { //nolint:unparam // A general helper: every command so far takes one argument at most.
+// oneArg and optionalArg want one argument, named in usage; optionalArg
+// also takes none.
+var (
+	oneArg      = upToOneArg(1)
+	optionalArg = upToOneArg(0)
+)
+
+func upToOneArg(minN int) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, args []string) error {
 		if len(args) < minN {
 			return usageError{fmt.Errorf("missing arguments: vora %s %s", parentPath(cmd), strings.TrimPrefix(cmd.Use, cmd.Name()+" "))}
 		}
-		if len(args) > maxN {
-			return usageError{fmt.Errorf("unexpected arguments: %s", strings.Join(args[maxN:], " "))}
+		if len(args) > 1 {
+			return usageError{fmt.Errorf("unexpected arguments: %s", strings.Join(args[1:], " "))}
 		}
 		return nil
 	}

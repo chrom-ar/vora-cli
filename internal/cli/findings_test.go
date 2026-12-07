@@ -124,3 +124,45 @@ func TestFindingTextIsMadeSafe(t *testing.T) {
 		t.Errorf("a raw escape or tab was printed: %q", stdout.String())
 	}
 }
+
+// An id, a reason code and a cursor come from Vora: made safe too.
+func TestIDsAndCursorsAreMadeSafe(t *testing.T) {
+	if got := shortID("ab\x1b[2Jcdefgh"); got != "ab�[2Jcd" {
+		t.Errorf("shortID = %q", got)
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":[],"next_cursor":"c\u001b]0;pwn\u0007"}`)
+	}))
+	t.Cleanup(srv.Close)
+	var stdout, stderr bytes.Buffer
+	code := Run(context.Background(), []string{"findings", "list", "--url", srv.URL}, Env{
+		Stdout: &stdout, Stderr: &stderr, ConfigDir: t.TempDir(),
+		Getenv: func(name string) string {
+			return map[string]string{"VORA_TOKEN": "vorap_test", "VORA_ORG": "acme", "VORA_WORKSPACE": "produccion"}[name]
+		},
+		HTTPClient: srv.Client(),
+	})
+	if code != ExitOK || strings.ContainsAny(stderr.String(), "\x1b\x07") {
+		t.Errorf("exit = %d; stderr = %q", code, stderr.String())
+	}
+}
+
+// An accepted finding has a reason and no code: no empty parentheses.
+func TestStatusWithoutCode(t *testing.T) {
+	if got := statusText(&api.Finding{Status: "acknowledged", StatusReason: "Known and scheduled"}); got != "acknowledged: Known and scheduled" {
+		t.Errorf("statusText = %q", got)
+	}
+	if got := statusText(&api.Finding{Status: "dismissed", StatusReason: "Sanitized", StatusReasonCode: "not_exploitable"}); got != "dismissed (not_exploitable): Sanitized" {
+		t.Errorf("statusText = %q", got)
+	}
+}
+
+// A finding without a line is its path alone in a table.
+func TestWhereWithoutALine(t *testing.T) {
+	if got := where(api.Finding{FilePath: "mix.lock"}); got != "mix.lock" {
+		t.Errorf("where = %q", got)
+	}
+	if got := where(api.Finding{FilePath: "a.ex", LineStart: 3, LineEnd: 9}); got != "a.ex:3" {
+		t.Errorf("where = %q", got)
+	}
+}

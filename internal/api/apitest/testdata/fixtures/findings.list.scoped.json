@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings",
+    "query": [
+      [
+        "scope",
+        "branch:feat/export"
+      ],
+      [
+        "status",
+        "open"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "data": [],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

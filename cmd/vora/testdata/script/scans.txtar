@@ -36,7 +36,7 @@ stdout '^96a53c7b  failed  acme/web    master  5m ago   0$'
 
 # scans alone needs an action.
 exits 2 vora scans
-stderr '^error: scans needs an action: list, show, start$'
+stderr '^error: scans needs an action: follow, list, show, start$'
 
 # vora scans show: a scan, with how it ended.
 fake-vora scans.show.ok scans.show.failed scans.show.merge_request
@@ -69,3 +69,8 @@ stdout '"error": null'
 # Not a scan.
 exits 2 vora scans show nope
 stderr '^error: "nope" isn''t a scan id or a scan''s web address$'
+
+# --scope narrows to the scans kept apart for a branch or a commit.
+fake-vora scans.list.scoped
+exits 0 vora scans list --scope branch:feat/export
+stdout '^No scans yet'

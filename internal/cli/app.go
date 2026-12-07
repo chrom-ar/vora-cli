@@ -257,12 +257,11 @@ func (a *app) inWorkspace(ctx context.Context) (*api.Tenant, error) {
 
 func (a *app) loc() *time.Location { return cmp.Or(a.env.Location, time.Local) }
 
-// shortID is the first eight characters of an id, for tables and lines.
+// shortID is the first eight characters of an id, for tables and lines;
+// Vora's text, it is made safe.
 func shortID(id string) string {
-	if len(id) > 8 {
-		return id[:8]
-	}
-	return id
+	r := []rune(render.Safe(id))
+	return string(r[:min(len(r), 8)])
 }
 
 // scanRef is the scan a command line names: its id, or its web address

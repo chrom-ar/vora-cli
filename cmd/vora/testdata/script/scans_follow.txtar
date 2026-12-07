@@ -1,0 +1,37 @@
+# vora scans follow on a scan that has ended: its findings, oldest first,
+# how it ended, and no live stream (this fake Vora has no socket).
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora scans.show.ok findings.list.by_scan
+exits 0 vora scans follow 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^12:00:00  high  User input reaches a shell \(3f1c9a52\) lib/app/shell\.ex:12$'
+stdout '^12:00:00  high  Old key in a test \(bf080ece\) lib/auth\.ex:14 — dismissed \(false_positive\)$'
+stdout '^12:00:00  info  Log line leaks a token \(ef4100fb\) lib/auth\.ex:14$'
+stdout '^Scan 0f81d935 of acme/api on master finished: scanned, 12 findings \(2 high, 4 medium, 6 low, 0 info\)\.$'
+stderr '^Scan 0f81d935: scanned\.$'
+
+# --fail-on: open findings at or above the level are left, exit 4. The
+# dismissed high one doesn't count: Vora is asked for open ones only.
+fake-vora scans.show.ok findings.list.by_scan findings.list.fail_on
+exits 4 vora scans follow 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0 --fail-on high
+stderr '^1 finding at or above high: 3f1c9a52$'
+! stderr 'error:'
+
+# A failed scan exits 4 and says why.
+fake-vora scans.show.failed findings.list.by_scan_failed
+exits 4 vora scans follow 96a53c7b-f057-4b96-8e51-619ce9f7061e
+stdout '^Scan 96a53c7b of acme/web on master failed: The clone timed out\.$'
+
+# Under --json, one event per line, and the error as a JSON line.
+fake-vora scans.show.failed findings.list.by_scan_failed
+exits 4 vora scans follow 96a53c7b-f057-4b96-8e51-619ce9f7061e --json
+stdout '^\{"event":"scan","data":\{.*"status":"failed"'
+stdout '^\{"event":"ended","data":\{"scan":\{.*"status":"failed"'
+stderr '^\{"error":\{"code":"scan_failed","message":"The clone timed out\."\}\}$'
+
+exits 2 vora scans follow 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0 --fail-on huge
+stderr 'unknown severity "huge"'
+exits 2 vora scans follow
+exits 2 vora scans follow not-a-scan

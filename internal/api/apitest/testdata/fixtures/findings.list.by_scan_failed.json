@@ -1,0 +1,21 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings",
+    "query": [
+      [
+        "scan_id",
+        "96a53c7b-f057-4b96-8e51-619ce9f7061e"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "data": [],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}
