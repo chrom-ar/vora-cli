@@ -4,9 +4,6 @@ Use [Vora](https://app.vora.chrom.ar) from the terminal: the scans of
 your code and what they found. One static binary, for people, their
 coding agents and CI.
 
-> Work in progress: nothing is released yet, and the commands come as
-> Vora's API does.
-
 ```sh
 vora login
 vora use acme/api
@@ -14,6 +11,28 @@ vora scans start acme/api --ref main
 vora findings list --severity high
 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
 ```
+
+## Install
+
+```sh
+curl -fsSL https://packages.chrom.ar/vora/install.sh | sh       # macOS and Linux
+brew install chrom-ar/tap/vora                              # or Homebrew
+go install github.com/chrom-ar/vora-cli/cmd/vora@latest
+```
+
+The installer checks the download against the release's checksums and
+puts `vora` in `/usr/local/bin` when it can, else `~/.local/bin`
+(`VORA_INSTALL_DIR` picks another). At a terminal, `vora` says when a
+new version is out, at most once a day (`VORA_NO_UPDATE_NOTIFIER=1`
+turns it off). `vora version` checks now, anywhere (`--json` for
+scripts and agents), and says how to upgrade.
+
+On Debian and Ubuntu (after adding Chroma's apt repository once, as in
+[chrom-ar/packages](https://github.com/chrom-ar/packages)):
+`sudo apt install vora`; on Fedora and RHEL: `sudo dnf install vora`.
+Every release also has archives and `.deb`, `.rpm` and `.apk` packages
+for macOS, Linux and Windows on amd64 and arm64:
+[releases](https://github.com/chrom-ar/vora-cli/releases).
 
 ## Signing in
 
