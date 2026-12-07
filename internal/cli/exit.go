@@ -29,9 +29,13 @@ const (
 	ExitScan  = 4 // scans follow: the scan failed, or --fail-on matched.
 )
 
-// scanError is how a followed scan ended badly: code is scan_failed or
-// fail_on.
-type scanError struct{ code, message string }
+// scanError is exit 4: a followed scan failed (scan_failed), --fail-on
+// matched (fail_on), or a finding is still there (present). told: the
+// answer is already on stdout, so text mode says nothing more.
+type scanError struct {
+	code, message string
+	told          bool
+}
 
 func (e scanError) Error() string { return e.message }
 
@@ -40,6 +44,23 @@ type usageError struct{ err error }
 
 func (e usageError) Error() string { return e.err.Error() }
 func (e usageError) Unwrap() error { return e.err }
+
+// verdictError is exit 1 with the verdict as its code: a check that
+// isn't a pass yet (scanning, not_scanned, failed, in_progress, timeout,
+// …). told as in scanError.
+type verdictError struct {
+	code, message string
+	told          bool
+}
+
+func (e verdictError) Error() string { return e.message }
+
+// argsError is Vora refusing the command's arguments: a usage exit,
+// with Vora's message and fields.
+type argsError struct{ err error }
+
+func (e argsError) Error() string { return e.err.Error() }
+func (e argsError) Unwrap() error { return e.err }
 
 // silentError has been reported already; it only carries the exit code.
 type silentError struct{ code int }
@@ -52,6 +73,8 @@ func classify(err error) (int, string) {
 		se     silentError
 		ns     notSignedIn
 		sc     scanError
+		ve     verdictError
+		ae     argsError
 		lost   *follow.AccessLostError
 		apiErr *api.Error
 	)
@@ -62,6 +85,10 @@ func classify(err error) (int, string) {
 		return se.code, ""
 	case errors.As(err, &sc):
 		return ExitScan, sc.code
+	case errors.As(err, &ve):
+		return ExitError, ve.code
+	case errors.As(err, &ae):
+		return ExitUsage, "invalid"
 	case errors.Is(err, channel.ErrRevoked):
 		return ExitAuth, "unauthorized"
 	case errors.As(err, &lost):
@@ -154,14 +181,21 @@ func (a *app) reportError(err error) {
 		fmt.Fprintf(w, "%s\n", b)
 		return
 	}
-	if code == ExitScan {
-		if kind == "fail_on" {
-			fmt.Fprintln(w, msg)
-		}
+	var sc scanError
+	var ve verdictError
+	switch {
+	case errors.As(err, &sc) && sc.told, errors.As(err, &ve) && ve.told:
+		return
+	case code == ExitScan:
+		fmt.Fprintln(w, msg)
 		return
 	}
 	fmt.Fprintf(w, "error: %s\n", msg)
 	for _, name := range slices.Sorted(maps.Keys(fields)) {
+		if len(fields[name]) == 0 {
+			fmt.Fprintf(w, "  %s\n", render.Safe(name))
+			continue
+		}
 		fmt.Fprintf(w, "  %s: %s\n", render.Safe(name), render.Safe(strings.Join(fields[name], ", ")))
 	}
 	if apiErr != nil {

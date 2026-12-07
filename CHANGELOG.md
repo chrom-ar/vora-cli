@@ -2,6 +2,18 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- `vora findings fixed <id> --ref <branch>` (or `--sha <commit>`): did
+  that branch's or commit's latest scan fix the finding? Exit 0 fixed, 4
+  still there, 1 not scanned yet, being scanned or failed. `--wait`
+  waits for the scan, until `--timeout`.
+- `vora scans compare <scan>`: what a branch's or a commit's scan fixed,
+  left and brought, against the repository's findings.
+- `vora findings prove` asks Vora's prover to prove a finding, and `vora
+  findings proof` shows the latest attempt (`--wait` on both). `vora
+  prover runs list|show` and `vora prover attempts show`.
+
 ## 0.1.0
 
 - `vora --help`, `vora --version` and `vora version`, which says whether

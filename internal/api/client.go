@@ -315,19 +315,19 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		Error json.RawMessage `json:"error"`
 	}
 	var obj struct {
-		Code    string              `json:"code"`
-		Message string              `json:"message"`
-		Fields  map[string][]string `json:"fields"`
-		URL     string              `json:"url"`
-		ScanID  string              `json:"scan_id"`
-		Matches []string            `json:"matches"`
+		Code    string   `json:"code"`
+		Message string   `json:"message"`
+		Fields  fields   `json:"fields"`
+		URL     string   `json:"url"`
+		ScanID  string   `json:"scan_id"`
+		Matches []string `json:"matches"`
 	}
 	var rfc string
 	switch {
 	case json.Unmarshal(data, &env) != nil:
 		e.Code = ""
 	case json.Unmarshal(env.Error, &obj) == nil && obj.Message != "":
-		e.Code, e.Message, e.Fields, e.URL, e.ScanID, e.Matches = obj.Code, obj.Message, obj.Fields, obj.URL, obj.ScanID, obj.Matches
+		e.Code, e.Message, e.Fields, e.URL, e.ScanID, e.Matches = obj.Code, obj.Message, map[string][]string(obj.Fields), obj.URL, obj.ScanID, obj.Matches
 		if e.Code == "" {
 			e.Code = "http_error"
 		}
@@ -371,4 +371,20 @@ func Sleep(ctx context.Context, d time.Duration) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// fields is an error's fields: messages per field, or only the names
+// ({"fields": ["ref"]}), each then without messages.
+type fields map[string][]string
+
+func (f *fields) UnmarshalJSON(b []byte) error {
+	var names []string
+	if json.Unmarshal(b, &names) == nil {
+		*f = make(fields, len(names))
+		for _, n := range names {
+			(*f)[n] = []string{}
+		}
+		return nil
+	}
+	return json.Unmarshal(b, (*map[string][]string)(f))
 }

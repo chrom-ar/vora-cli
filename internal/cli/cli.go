@@ -114,7 +114,7 @@ one. Credentials: VORA_TOKEN, else the token vora login stored.
 Exit codes: 0 done, 1 Vora refused or failed, 2 wrong usage, 3 not
 signed in, a rejected or revoked token, or a read-only token asked to
 change something; scans follow adds 4: the scan failed or --fail-on
-matched.`
+matched; findings fixed exits 4 when the finding is still there.`
 
 func newRootCmd(a *app) *cobra.Command {
 	root := &cobra.Command{
@@ -182,7 +182,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	add("start", newLoginCmd(a), newLogoutCmd(a), newWhoamiCmd(a), newUseCmd(a))
 	add("places", newOrgsCmd(a), newWorkspacesCmd(a))
-	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a))
+	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newProverCmd(a))
 	add("more", newVersionCmd(a))
 	root.SetHelpCommandGroupID("more")
 	root.SetCompletionCommandGroupID("more")

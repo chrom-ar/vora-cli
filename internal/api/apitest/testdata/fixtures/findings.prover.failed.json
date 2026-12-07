@@ -1,0 +1,38 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/prover",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "finding": {
+        "category": "injection",
+        "file_path": "lib/app/shell.ex",
+        "finding_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+        "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+        "line_end": 14,
+        "line_start": 12,
+        "severity": "high",
+        "status": "open",
+        "title": "User input reaches a shell"
+      },
+      "latest_attempt": {
+        "attempt_number": 2,
+        "conclusion": "unknown",
+        "duration_ms": null,
+        "finding_id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+        "finished_at": null,
+        "id": "9d0e1f2a-8888-4888-8888-888888888888",
+        "image": null,
+        "manual_conclusion": null,
+        "prover_run_id": "9d0e1f2a-7777-4777-8777-777777777777",
+        "started_at": "2026-12-05T12:00:00Z",
+        "status": "timeout"
+      }
+    },
+    "headers": {},
+    "status": 200
+  }
+}

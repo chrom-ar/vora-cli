@@ -68,31 +68,8 @@ func (s scanREST) Findings(ctx context.Context) ([]api.Finding, error) {
 
 // followScan follows a scan until it ends, then checks --fail-on.
 func (a *app) followScan(ctx context.Context, tr *api.Tenant, scanID, failOn string) error {
-	s, err := a.resolve()
-	if err != nil {
-		return err
-	}
 	a.forbidden = "read findings"
-	end, err := follow.Run(ctx, follow.Options{
-		REST: scanREST{tr, scanID},
-		Dial: func(ctx context.Context, onPush func(channel.Push)) (*channel.Conn, error) {
-			return channel.Dial(ctx, channel.Options{
-				URL: s.url, Token: s.token.Reveal(), UserAgent: a.userAgent(),
-				HTTPClient: a.env.HTTPClient, OnPush: onPush,
-			})
-		},
-		URL:     s.url,
-		Topic:   "scan:" + tr.Org + "/" + tr.Workspace + "/" + scanID,
-		Scan:    a.scanTeller(),
-		Finding: a.tellFinding,
-		Reconnecting: func(in time.Duration, cause error) {
-			a.progress("The live stream dropped (%s); trying again in %s.", render.Safe(cause.Error()), in)
-		},
-		RetryingREST: func(in time.Duration, cause error) {
-			a.progress("Vora didn't answer (%s); trying again in %s.", render.Safe(cause.Error()), in)
-		},
-		Sleep: a.env.Sleep,
-	})
+	end, err := a.liveScan(ctx, tr, scanID, a.scanTeller(), a.tellFinding)
 	if err != nil {
 		return err
 	}
@@ -105,13 +82,13 @@ func (a *app) followScan(ctx context.Context, tr *api.Tenant, scanID, failOn str
 	}
 	switch end.Status {
 	case "failed":
-		return scanError{"scan_failed", render.Safe(cmp.Or(end.Error, "the scan failed"))}
+		return scanError{code: "scan_failed", message: render.Safe(cmp.Or(end.Error, "the scan failed")), told: true}
 	case "scanned":
 		return a.failOn(ctx, tr, scanID, failOn)
 	case "skipped":
 		return nil
 	}
-	return scanError{"scan_failed", "the scan ended as " + render.Safe(end.Status)}
+	return scanError{code: "scan_failed", message: "the scan ended as " + render.Safe(end.Status), told: true}
 }
 
 // scanTeller tells each scan event under --json, and otherwise each
@@ -154,10 +131,7 @@ func (a *app) findingLine(f api.Finding) string {
 
 // endLine says how the scan ended.
 func endLine(s *api.Scan) string {
-	scan := fmt.Sprintf("Scan %s of %s on %s", shortID(s.ID), render.Safe(s.Repository.FullName), render.Safe(s.Target()))
-	if apart := keptApart(s.Scope); apart != "" {
-		scan += " (" + apart + ")"
-	}
+	scan := scanTitle(s)
 	switch s.Status {
 	case "failed":
 		if s.Error == "" {
@@ -200,7 +174,7 @@ func (a *app) failOn(ctx context.Context, tr *api.Tenant, scanID, severity strin
 	for _, f := range page.Items {
 		ids = append(ids, shortID(f.ID))
 	}
-	return scanError{"fail_on", fmt.Sprintf("%s at or above %s: %s", plural(len(ids), "finding"), severity, strings.Join(ids, ", "))}
+	return scanError{code: "fail_on", message: fmt.Sprintf("%s at or above %s: %s", plural(len(ids), "finding"), severity, strings.Join(ids, ", "))}
 }
 
 // event is one line of follow --json: {"event": name, "data": Vora's
@@ -218,4 +192,55 @@ func (a *app) jsonLine(data []byte) error {
 	compact.WriteByte('\n')
 	_, err := a.env.Stdout.Write(compact.Bytes())
 	return err
+}
+
+// liveScan follows the scan scanID until it ends, telling each scan and
+// finding event, and returns how it ended.
+func (a *app) liveScan(ctx context.Context, tr *api.Tenant, scanID string, scan func(api.Scan), finding func(api.Finding)) (*api.Scan, error) {
+	s, err := a.resolve()
+	if err != nil {
+		return nil, err
+	}
+	return follow.Run(ctx, follow.Options{
+		REST: scanREST{tr, scanID},
+		Dial: func(ctx context.Context, onPush func(channel.Push)) (*channel.Conn, error) {
+			return channel.Dial(ctx, channel.Options{
+				URL: s.url, Token: s.token.Reveal(), UserAgent: a.userAgent(),
+				HTTPClient: a.env.HTTPClient, OnPush: onPush,
+			})
+		},
+		URL:     s.url,
+		Topic:   "scan:" + tr.Org + "/" + tr.Workspace + "/" + scanID,
+		Scan:    scan,
+		Finding: finding,
+		Reconnecting: func(in time.Duration, cause error) {
+			a.progress("The live stream dropped (%s); trying again in %s.", render.Safe(cause.Error()), in)
+		},
+		RetryingREST: func(in time.Duration, cause error) {
+			a.progress("Vora didn't answer (%s); trying again in %s.", render.Safe(cause.Error()), in)
+		},
+		Sleep: a.env.Sleep,
+	})
+}
+
+// statusTeller says each change of a scan's status on stderr, under
+// --json too: what a wait shows while it follows a scan.
+func (a *app) statusTeller() func(api.Scan) {
+	said := ""
+	return func(s api.Scan) {
+		if s.Status != said {
+			said = s.Status
+			a.progress("Scan %s: %s.", shortID(s.ID), render.Safe(s.Status))
+		}
+	}
+}
+
+// scanTitle names a scan: "Scan 0f81d935 of acme/api on master", and
+// where its findings are kept apart, if they are.
+func scanTitle(s *api.Scan) string {
+	title := fmt.Sprintf("Scan %s of %s on %s", shortID(s.ID), render.Safe(s.Repository.FullName), render.Safe(s.Target()))
+	if apart := keptApart(s.Scope); apart != "" {
+		title += " (" + apart + ")"
+	}
+	return title
 }

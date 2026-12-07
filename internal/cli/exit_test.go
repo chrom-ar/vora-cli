@@ -215,7 +215,7 @@ func TestJSONErrorNamesTheRunningScan(t *testing.T) {
 // scan, whose summary already said it.
 func TestScanErrorExits4(t *testing.T) {
 	failOn := scanError{code: "fail_on", message: "2 findings at or above high: 3f1c9a52, bf080ece"}
-	failed := scanError{code: "scan_failed", message: "The clone timed out."}
+	failed := scanError{code: "scan_failed", message: "The clone timed out.", told: true}
 	for _, e := range []scanError{failOn, failed} {
 		if code, kind := classify(e); code != ExitScan || kind != e.code {
 			t.Errorf("classify(%s) = %d, %q", e.code, code, kind)
@@ -291,5 +291,69 @@ func TestAmbiguousMatchesAreMadeSafe(t *testing.T) {
 		if stderr.String() != want {
 			t.Errorf("json=%v: stderr = %q, want %q", json, stderr.String(), want)
 		}
+	}
+}
+
+// A verdict that isn't a pass exits 1 with the verdict as its code;
+// when the answer was already printed, text mode adds nothing.
+func TestVerdictErrorExits1(t *testing.T) {
+	told := verdictError{code: "scanning", message: "fix/shell is being scanned (0f81d935).", told: true}
+	if code, kind := classify(told); code != ExitError || kind != "scanning" {
+		t.Errorf("classify = %d, %q", code, kind)
+	}
+	for _, tc := range []struct {
+		err  verdictError
+		json bool
+		want string
+	}{
+		{told, false, ""},
+		{verdictError{code: "timeout", message: "fix/shell still not scanned after 30m0s"}, false, "error: fix/shell still not scanned after 30m0s\n"},
+		{told, true, `{"error":{"code":"scanning","message":"fix/shell is being scanned (0f81d935)."}}` + "\n"},
+	} {
+		var stderr bytes.Buffer
+		a := &app{env: withDefaults(Env{Stderr: &stderr}), flags: globalFlags{json: tc.json}}
+		a.reportError(tc.err)
+		if stderr.String() != tc.want {
+			t.Errorf("%+v: stderr = %q, want %q", tc.err, stderr.String(), tc.want)
+		}
+	}
+}
+
+// Vora refusing a command's arguments is a usage exit, with its fields
+// and without the help line.
+func TestArgsErrorExits2(t *testing.T) {
+	err := argsError{&api.Error{Status: http.StatusUnprocessableEntity, Code: "invalid", Message: "Some values aren't valid.", Fields: map[string][]string{"ref": {"is the default branch"}}}}
+	if code, kind := classify(err); code != ExitUsage || kind != "invalid" {
+		t.Errorf("classify = %d, %q", code, kind)
+	}
+	var stderr bytes.Buffer
+	a := &app{env: withDefaults(Env{Stderr: &stderr})}
+	a.reportError(err)
+	if want := "error: Some values aren't valid.\n  ref: is the default branch\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
+	}
+}
+
+// A finding still there exits 4; its line is already on stdout.
+func TestPresentIsQuietWhenTold(t *testing.T) {
+	err := scanError{code: "present", message: "3f1c9a52 is still there on fix/shell.", told: true}
+	if code, kind := classify(err); code != ExitScan || kind != "present" {
+		t.Errorf("classify = %d, %q", code, kind)
+	}
+	var stderr bytes.Buffer
+	a := &app{env: withDefaults(Env{Stderr: &stderr})}
+	a.reportError(err)
+	if stderr.String() != "" {
+		t.Errorf("stderr = %q", stderr.String())
+	}
+}
+
+// Field names without messages read as empty lists under --json.
+func TestFieldNamesAreEmptyListsInJSON(t *testing.T) {
+	var stderr bytes.Buffer
+	a := &app{env: withDefaults(Env{Stderr: &stderr}), flags: globalFlags{json: true}}
+	a.reportError(&api.Error{Status: 422, Code: "invalid", Message: "No.", Fields: map[string][]string{"ref": {}}})
+	if want := `{"error":{"code":"invalid","fields":{"ref":[]},"message":"No."}}` + "\n"; stderr.String() != want {
+		t.Errorf("stderr = %q, want %q", stderr.String(), want)
 	}
 }

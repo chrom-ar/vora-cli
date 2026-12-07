@@ -1,0 +1,40 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/prover/runs",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "count": 1,
+      "runs": [
+        {
+          "completed_at": null,
+          "duration_ms": null,
+          "eligible_count": 0,
+          "executor": "local_docker",
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "9d0e1f2a-7777-4777-8777-777777777777",
+          "inconclusive_count": 0,
+          "language": null,
+          "proved_count": 0,
+          "refuted_count": 0,
+          "repository": {
+            "default_branch": "master",
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "repository_id": "RepApi7Kq2Xp",
+          "run_url": "http://vora.test/prover/runs/9d0e1f2a-7777-4777-8777-777777777777",
+          "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "started_at": null,
+          "status": "pending",
+          "total_cost_usd": null
+        }
+      ]
+    },
+    "headers": {},
+    "status": 200
+  }
+}

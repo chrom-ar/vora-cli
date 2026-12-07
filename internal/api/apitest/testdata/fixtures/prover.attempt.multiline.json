@@ -1,0 +1,70 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/prover/attempts/9d0e1f2a-8888-4888-8888-888888888888",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "attempt_number": 1,
+      "attempt_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1?attempt=1",
+      "cancel_requested": false,
+      "conclusion": "proved",
+      "cost_usd": null,
+      "duration_ms": null,
+      "error_text": null,
+      "execution_output": null,
+      "finding": {
+        "category": "injection",
+        "file_path": "lib/app/shell.ex",
+        "finding_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+        "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+        "line_end": 14,
+        "line_start": 12,
+        "severity": "high",
+        "status": "open",
+        "title": "User input reaches a shell"
+      },
+      "finding_id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+      "finished_at": null,
+      "fix_status": "untested",
+      "id": "9d0e1f2a-8888-4888-8888-888888888888",
+      "image": null,
+      "input_tokens": 0,
+      "iterations": 0,
+      "manual_conclusion": null,
+      "output_tokens": 0,
+      "poc_description": "Line one\nLine two",
+      "poc_files": {},
+      "prover_run_id": "9d0e1f2a-7777-4777-8777-777777777777",
+      "run": {
+        "completed_at": null,
+        "duration_ms": null,
+        "eligible_count": 0,
+        "executor": "local_docker",
+        "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "id": "9d0e1f2a-7777-4777-8777-777777777777",
+        "inconclusive_count": 0,
+        "language": null,
+        "proved_count": 0,
+        "refuted_count": 0,
+        "repository": {
+          "default_branch": "master",
+          "full_name": "acme/api",
+          "id": "RepApi7Kq2Xp"
+        },
+        "repository_id": "RepApi7Kq2Xp",
+        "run_url": "http://vora.test/prover/runs/9d0e1f2a-7777-4777-8777-777777777777",
+        "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+        "started_at": null,
+        "status": "pending",
+        "total_cost_usd": null
+      },
+      "started_at": "2026-12-05T12:00:00Z",
+      "status": "success"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

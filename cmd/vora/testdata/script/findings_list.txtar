@@ -48,7 +48,7 @@ stderr '^error: no repository named "acme/nothing" in this workspace: run vora r
 
 # findings alone needs an action.
 exits 2 vora findings
-stderr '^error: findings needs an action: accept, dismiss, list, reopen, show$'
+stderr '^error: findings needs an action: accept, dismiss, fixed, list, proof, prove, reopen, show$'
 
 # --scope lists the findings kept apart for a branch or a commit.
 fake-vora findings.list.scoped

@@ -1,0 +1,83 @@
+# vora findings fixed: did a branch's or a commit's latest scan fix a
+# repository finding? Exit 0 only when fixed.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env F=3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+env SHA=bb4b9e6789cdef0123456789abcdef0123456789
+
+fake-vora findings.fixed.fixed
+exits 0 vora findings fixed $F --ref feat/export
+stdout '^3f1c9a52 is fixed on feat/export\.$'
+stdout '^Scan b7a1c0de of bb4b9e67, .+\.$'
+! stderr .
+
+fake-vora findings.fixed.present
+exits 4 vora findings fixed $F --ref feat/export
+stdout '^3f1c9a52 is still there on feat/export: b7a1c0de lib/app/fp-open\.ex:14\.$'
+! stderr .
+
+fake-vora findings.fixed.present
+exits 4 vora findings fixed $F --ref feat/export --json
+stdout '"verdict": "present"'
+stderr '^\{"error":\{"code":"present","message":"3f1c9a52 is still there on feat/export: b7a1c0de lib/app/fp-open\.ex:14\."\}\}$'
+
+fake-vora findings.fixed.not_scanned
+exits 1 vora findings fixed $F --ref feat/export
+stdout '^feat/export hasn''t been scanned yet: vora scans start acme/api --ref feat/export$'
+! stdout 'Scan '
+! stderr .
+
+fake-vora findings.fixed.scanning
+exits 1 vora findings fixed $F --ref feat/export
+stdout '^feat/export is being scanned \(b7a1c0de\)\.$'
+
+fake-vora findings.fixed.scanning
+exits 1 vora findings fixed $F --ref feat/export --json
+stderr '"code":"scanning"'
+
+fake-vora findings.fixed.failed
+exits 1 vora findings fixed $F --ref feat/export
+stdout '^feat/export''s latest scan failed \(b7a1c0de\): The clone timed out\. Scan it again\.$'
+
+# A commit, exactly.
+fake-vora findings.fixed.by_sha
+exits 0 vora findings fixed $F --sha $SHA
+stdout '^3f1c9a52 is fixed at bb4b9e67\.$'
+
+# A prefix needs no lookup: the route takes one.
+fake-vora findings.fixed.prefix
+exits 0 vora findings fixed 3f1c9a52 --ref feat/export
+stdout 'is fixed on feat/export'
+
+# Vora refusing the arguments is a usage exit.
+fake-vora findings.fixed.invalid
+exits 2 vora findings fixed $F --ref master
+stderr '^error: That is the default branch: the finding''s own status answers it\.$'
+stderr '^  ref$'
+! stderr 'vora --help'
+
+# Wrong flags never reach Vora.
+exits 2 vora findings fixed $F
+stderr 'exactly one of --ref and --sha'
+exits 2 vora findings fixed $F --ref a --sha $SHA
+stderr 'exactly one of --ref and --sha'
+exits 2 vora findings fixed $F --sha abc
+stderr '--sha needs a commit''s 40 hex characters'
+exits 2 vora findings fixed $F --sha bb4b9e6789cdef0123456789abcdef012345678
+stderr '--sha needs a commit''s 40 hex characters'
+
+# Vora's text is made safe.
+fake-vora findings.fixed.hostile_failed
+exits 1 vora findings fixed $F --ref feat/export
+! stdout '\x1b'
+stdout 'Clone\x{FFFD}\[2J broke'
+fake-vora findings.fixed.hostile_present
+exits 4 vora findings fixed $F --ref feat/export
+! stdout '\x1b'
+! stdout '\x07'
+
+# A failed scan that says nothing about why.
+fake-vora findings.fixed.failed_silent
+exits 1 vora findings fixed $F --ref feat/export
+stdout '^feat/export''s latest scan failed \(b7a1c0de\)\. Scan it again\.$'

@@ -16,7 +16,7 @@ var scanStatuses = []string{"in_progress", "scanned", "failed", "skipped"}
 
 func newScansCmd(a *app) *cobra.Command {
 	return group("scans", "The scans of this workspace", "  vora scans list\n  vora scans show <id>\n  vora scans start acme/api --ref main",
-		newScansListCmd(a), newScansShowCmd(a), newScansStartCmd(a), newScansFollowCmd(a))
+		newScansListCmd(a), newScansShowCmd(a), newScansStartCmd(a), newScansFollowCmd(a), newScansCompareCmd(a))
 }
 
 func newScansListCmd(a *app) *cobra.Command {

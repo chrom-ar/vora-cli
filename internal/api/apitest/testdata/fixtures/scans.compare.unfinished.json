@@ -1,0 +1,21 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans/b7a1c0de-4444-4444-8444-444444444444/compare",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "message": "Only a finished scan of a branch or a commit compares.",
+        "fields": [
+          "scan"
+        ]
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

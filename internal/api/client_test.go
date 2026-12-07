@@ -455,3 +455,17 @@ func TestErrorScrubsTheTokenFromFields(t *testing.T) {
 		t.Errorf("url = %q", got)
 	}
 }
+
+// Some 422s name the fields without messages: {"fields": ["ref"]}.
+func TestKeepsFieldNamesWithoutMessages(t *testing.T) {
+	f := newFake(t, map[string][]*answer{"GET /orgs/a/x": {{status: 422, body: `{"error":{"code":"invalid","message":"That is the default branch.","fields":["ref"]}}`}}})
+	c, _ := f.client(t)
+	_, err := c.Get(context.Background(), "/orgs/a/x", nil, nil)
+	e := asError(t, err)
+	if e.Message != "That is the default branch." || e.Code != "invalid" {
+		t.Errorf("error = %+v", e)
+	}
+	if diff := cmp.Diff(map[string][]string{"ref": {}}, e.Fields); diff != "" {
+		t.Error(diff)
+	}
+}

@@ -1,0 +1,107 @@
+# The prover: runs, attempts, and a finding's latest attempt.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env F=3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+
+fake-vora prover.runs.ok
+exits 0 vora prover runs list
+stdout '^RUN +STATUS +REPOSITORY +COMMIT +PROVED +REFUTED +INCONCLUSIVE +STARTED$'
+stdout '^9d0e1f2a +pending +acme/api +78ce60f9 +0 +0 +0 +-$'
+exits 0 vora prover runs list --json
+stdout '"count": 1'
+exits 2 vora prover runs list --limit 0
+stderr '--limit takes 1 to 100'
+exits 2 vora prover runs list --limit 101
+stderr '--limit takes 1 to 100'
+
+fake-vora prover.run.ok
+exits 0 vora prover runs show 9d0e1f2a-7777-4777-8777-777777777777
+stdout '^Run 9d0e1f2a of acme/api at 78ce60f9$'
+stdout '^Status +pending$'
+stdout '^Scan +0f81d935$'
+stdout '^Results +0 proved, 0 refuted, 0 inconclusive$'
+stdout '^FINDING +ATTEMPT +STATUS +CONCLUSION$'
+stdout '^3f1c9a52 +1 +success +proved$'
+
+fake-vora prover.attempt.ok
+exits 0 vora prover attempts show 9d0e1f2a-8888-4888-8888-888888888888
+stdout '^Attempt 1 at 3f1c9a52: User input reaches a shell \(lib/app/shell\.ex:12\)$'
+stdout '^Status +success$'
+stdout '^Conclusion +proved$'
+stdout '^Fix +untested$'
+stdout '^Proof +Passed a crafted argument'
+! stdout '^Error'
+! stdout '^Cost'
+
+# Vora's text is made safe.
+fake-vora prover.attempt.hostile
+exits 0 vora prover attempts show 9d0e1f2a-8888-4888-8888-888888888888
+! stdout '\x1b'
+! stdout '\x07'
+stdout '^Error +Boom'
+
+# A finding's latest attempt.
+fake-vora findings.prover.ok
+exits 0 vora findings proof $F
+stdout '^3f1c9a52 attempt 1: proved \(success\)\.$'
+stdout '^Attempt 9d0e1f2a, run 9d0e1f2a\.$'
+! stderr .
+
+fake-vora findings.prover.manual
+exits 0 vora findings proof $F
+stdout '^3f1c9a52 attempt 1: refuted, set by hand \(success\), 4m5s\.$'
+
+fake-vora findings.prover.running
+exits 1 vora findings proof $F
+stdout '^3f1c9a52 attempt 2: running\.$'
+! stderr .
+exits 1 vora findings proof $F --json
+stdout '"status": "running"'
+stderr '"code":"in_progress"'
+
+fake-vora findings.prover.failed
+exits 1 vora findings proof $F --json
+stderr '"code":"failed"'
+exits 1 vora findings proof $F
+stdout '^3f1c9a52 attempt 2: timeout, no conclusion\.$'
+
+fake-vora findings.prover.none
+exits 1 vora findings proof $F
+stdout '^3f1c9a52 has never been proved: vora findings prove 3f1c9a52$'
+exits 1 vora findings proof $F --json
+stderr '"code":"not_proved"'
+
+fake-vora findings.prover.prefix
+exits 0 vora findings proof 3f1c9a52
+stdout 'proved'
+
+# vora findings prove starts an attempt.
+fake-vora findings.prover.start.ok
+exits 0 vora findings prove $F
+stdout '^Proving 3f1c9a52: attempt 2\.$'
+stdout '^http://127\.0\.0\.1:\d+/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1'
+exits 0 vora findings prove $F --json
+stdout '"attempt_number": 2'
+
+fake-vora findings.prover.start.prefix
+exits 0 vora findings prove 3f1c9a52
+stdout 'attempt 2'
+
+fake-vora findings.prover.start.enqueued
+exits 1 vora findings prove $F
+stderr '^error: A Prover attempt for that finding is already queued\.$'
+
+fake-vora findings.prover.start.isolated
+exits 1 vora findings prove $F
+stderr '^error: The repository keeps its code inside the enclave, where the Prover doesn''t run\.$'
+
+fake-vora findings.prover.start.read_only
+exits 3 vora findings prove $F
+stderr 'read-only'
+
+# Several lines of proof keep their lines.
+fake-vora prover.attempt.multiline
+exits 0 vora prover attempts show 9d0e1f2a-8888-4888-8888-888888888888
+stdout '^Proof +Line one$'
+stdout '^ +Line two$'

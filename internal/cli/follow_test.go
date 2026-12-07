@@ -35,6 +35,13 @@ type liveVora struct {
 	// read that many times.
 	revokeAfter int
 	scanReads   int
+	// fixed is the answers to /findings/<id>/fixed, in turn; the last
+	// one repeats.
+	fixed      []string
+	fixedReads int
+	// queued is answers by "METHOD path", in turn; the last repeats.
+	queued map[string][]string
+	reads  map[string]int
 }
 
 func newLiveVora(t *testing.T, socket channeltest.Options, findings ...string) *liveVora {
@@ -58,6 +65,21 @@ func (v *liveVora) serveREST(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"error":{"code":"unauthorized","message":"The token was revoked."}}`)
 		return
 	}
+	if answers := v.queued[r.Method+" "+r.URL.Path]; len(answers) > 0 {
+		if v.reads == nil {
+			v.reads = map[string]int{}
+		}
+		key := r.Method + " " + r.URL.Path
+		answer := answers[min(v.reads[key], len(answers)-1)]
+		v.reads[key]++
+		if strings.HasPrefix(answer, `{"error"`) {
+			w.WriteHeader(http.StatusConflict)
+		} else if r.Method == http.MethodPost {
+			w.WriteHeader(http.StatusAccepted)
+		}
+		_, _ = io.WriteString(w, answer)
+		return
+	}
 	switch r.URL.Path {
 	case "/api/v1/orgs/acme/workspaces/produccion/scans/" + followedID:
 		v.scanReads++
@@ -69,6 +91,9 @@ func (v *liveVora) serveREST(w http.ResponseWriter, r *http.Request) {
 		errText, _ := json.Marshal(v.scanError)
 		fmt.Fprintf(w, `{"id":%q,"status":%q,"error":%s,"ref":"master","repository":{"id":"RepApi7Kq2Xp","full_name":"acme/api"},"findings_count":%d,"by_severity":{"high":%d,"medium":0,"low":0,"info":0}}`,
 			followedID, v.status, errText, len(v.findings), len(v.findings))
+	case "/api/v1/orgs/acme/workspaces/produccion/findings/" + fixedID + "/fixed":
+		_, _ = io.WriteString(w, v.fixed[min(v.fixedReads, len(v.fixed)-1)])
+		v.fixedReads++
 	case "/api/v1/orgs/acme/workspaces/produccion/findings":
 		fmt.Fprintf(w, `{"data":[%s],"next_cursor":null}`, strings.Join(v.findings, ","))
 	default:
@@ -85,6 +110,12 @@ type following struct {
 
 func startFollow(t *testing.T, v *liveVora, sleep func(context.Context, time.Duration) error, args ...string) *following {
 	t.Helper()
+	return startVora(t, v, sleep, time.Now, append([]string{"scans", "follow", followedID}, args...)...)
+}
+
+// startVora runs vora with args against v in the background.
+func startVora(t *testing.T, v *liveVora, sleep func(context.Context, time.Duration) error, now func() time.Time, args ...string) *following {
+	t.Helper()
 	f := &following{t: t, code: make(chan int, 1)}
 	env := Env{
 		Stdout: &f.stdout, Stderr: &f.stderr, ConfigDir: t.TempDir(), Location: time.UTC,
@@ -93,11 +124,12 @@ func startFollow(t *testing.T, v *liveVora, sleep func(context.Context, time.Dur
 		},
 		HTTPClient: &http.Client{},
 		Sleep:      sleep,
+		Now:        now,
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	go func() {
-		f.code <- Run(ctx, append([]string{"scans", "follow", followedID, "--url", v.URL}, args...), env)
+		f.code <- Run(ctx, append(args, "--url", v.URL), env)
 	}()
 	return f
 }

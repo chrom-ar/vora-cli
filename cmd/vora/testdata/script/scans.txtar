@@ -36,7 +36,7 @@ stdout '^96a53c7b  failed  acme/web    master  5m ago   0$'
 
 # scans alone needs an action.
 exits 2 vora scans
-stderr '^error: scans needs an action: follow, list, show, start$'
+stderr '^error: scans needs an action: compare, follow, list, show, start$'
 
 # vora scans show: a scan, with how it ended.
 fake-vora scans.show.ok scans.show.failed scans.show.merge_request

@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52/prover",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "attempt_number": 2,
+      "finding_id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
+      "finding_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"
+    },
+    "headers": {},
+    "status": 202
+  }
+}

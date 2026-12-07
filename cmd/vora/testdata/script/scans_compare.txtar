@@ -1,0 +1,47 @@
+# vora scans compare: what a branch's or a commit's scan fixed, left and
+# brought, against the repository's findings.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env S=b7a1c0de-4444-4444-8444-444444444444
+
+fake-vora scans.compare.ok
+exits 0 vora scans compare $S
+stdout '^Scan b7a1c0de of acme/api on feat/export \(kept apart: branch:feat/export\): 2 fixed, 1 remaining, 1 new\.$'
+stdout '^Fixed$'
+stdout '^c238366c +low .*Missing role check'
+stdout '^ef4100fb +info .*Log line leaks a token'
+stdout '^Remaining$'
+stdout '^3f1c9a52 '
+stdout '^New$'
+stdout '^b7a1c0de +high .*Debug route left open'
+! stdout 'Lists stop'
+! stderr .
+
+fake-vora scans.compare.ok
+exits 0 vora scans compare $S --json
+stdout '"counts": \{'
+! stdout '^Fixed$'
+
+fake-vora scans.compare.empty
+exits 0 vora scans compare $S
+stdout ': 0 fixed, 0 remaining, 0 new\.$'
+stdout '^Fixed\n  none\n\nRemaining\n  none\n\nNew\n  none$'
+
+fake-vora scans.compare.truncated
+exits 0 vora scans compare $S
+stdout '^Lists stop at 500; counts are exact\.$'
+
+fake-vora scans.compare.prefix
+exits 0 vora scans compare b7a1c0de
+stdout '2 fixed'
+
+fake-vora scans.compare.unfinished
+exits 1 vora scans compare $S
+stderr '^error: Only a finished scan of a branch or a commit compares\.$'
+
+# Vora's text is made safe.
+fake-vora scans.compare.hostile
+exits 0 vora scans compare $S
+! stdout '\x1b'
+stdout 'Debug'

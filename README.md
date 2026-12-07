@@ -117,6 +117,36 @@ organization signs a change, vora says so and gives the page to sign on.
 Every list takes `--limit` (1 to 100), `--cursor` (from the `More:` line
 on stderr) and `--all` (every page).
 
+## The fix loop
+
+For a coding agent, or CI, closing the loop on a finding:
+
+```sh
+git push origin fix/shell
+vora scans start acme/api --ref fix/shell            # or let your CI scan it
+vora findings fixed 3f1c9a52 --ref fix/shell --wait  # 0 fixed, 4 still there
+vora scans compare <scan>                            # what that scan fixed, left and brought
+```
+
+`findings fixed` reads the branch's (`--ref`) or the commit's (`--sha`)
+latest scan: exit `0` when the finding is gone, `4` when it's still
+there, `1` when it hasn't been scanned, is being scanned or its scan
+failed. `--wait` follows a running scan live and asks again until
+`--timeout` (30m). With `--ref`, the scan may be of an older commit than
+yours: vora prints the commit it read; `--sha` asks about one exactly.
+
+Vora's prover tries to prove a finding by exploiting it in a sandbox:
+
+```sh
+vora findings prove 3f1c9a52 --wait   # start an attempt and wait for it
+vora findings proof 3f1c9a52          # the latest attempt
+vora prover runs list                 # and runs show, attempts show
+```
+
+`proof` exits `0` once the attempt has a conclusion (proved, refuted,
+inconclusive or needs review), and `1` while it runs, when it ended
+without one, or when there is none.
+
 ## Global flags and environment
 
 | Flag | Environment | |
@@ -142,7 +172,8 @@ network), or there is no organization or workspace; `2` a usage mistake,
 an invalid parameter, or several organizations or workspaces to choose
 from; `3` not signed in, a rejected or revoked token, a read-only token
 asked to change something, or a sign-in denied or expired; `4` the scan
-`scans follow` followed failed, or `--fail-on` matched.
+`scans follow` followed failed, `--fail-on` matched, or `findings fixed`
+found the finding still there.
 
 ## Development
 
