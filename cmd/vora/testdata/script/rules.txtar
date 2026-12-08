@@ -123,3 +123,9 @@ exits 0 vora rules show $R
 # Edit's --file-glob is a file-glob rule's glob too.
 exec vora rules edit --help
 stdout 'the glob of a file-glob rule, or the files a prose rule covers'
+
+# An anchor rule's place can't change: retire it and write a new one.
+exits 2 vora rules edit $R --anchor src/app.ts:3
+stderr 'unknown flag: --anchor'
+exec vora rules edit --help
+stdout 'An anchor rule''s place can''t change: retire it and create a new one\.'

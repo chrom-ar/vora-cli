@@ -345,12 +345,13 @@ func putSet(body map[string]any, key, value string) {
 
 func newRulesEditCmd(a *app) *cobra.Command {
 	var f ruleFields
-	var statement, anchor string
+	var statement string
 	c := &cobra.Command{
 		Use:   "edit <id>",
 		Short: "Change a rule's fields; an empty value clears an optional one",
 		Long: "Sends only the flags given. Vora replaces a reworded rule that has already\n" +
-			"resolved findings with a new one, and says which.",
+			"resolved findings with a new one, and says which.\n" +
+			"An anchor rule's place can't change: retire it and create a new one.",
 		Example: "  vora rules edit 5e1a2b3c --statement 'Image tags are immutable'\n" +
 			"  vora rules edit 5e1a2b3c --category ''",
 		Args: oneArg,
@@ -362,15 +363,8 @@ func newRulesEditCmd(a *app) *cobra.Command {
 					body[key] = nilIfEmpty(v)
 				}
 			}
-			if cmd.Flags().Changed("anchor") {
-				path, start, end, err := parseAnchor(anchor)
-				if err != nil {
-					return err
-				}
-				body["file_path"], body["line_start"], body["line_end"] = path, start, end
-			}
 			if len(body) == 0 {
-				return usageError{errors.New("edit needs at least one of --statement, --category, --file-glob, --reason, --anchor")}
+				return usageError{errors.New("edit needs at least one of --statement, --category, --file-glob, --reason")}
 			}
 			return a.ruleWrite(cmd, args[0], "write rules", func(ctx context.Context, tr *api.Tenant, id string) (*api.Rule, []byte, error) {
 				return tr.UpdateRule(ctx, id, body)
@@ -385,7 +379,6 @@ func newRulesEditCmd(a *app) *cobra.Command {
 	f.add(c)
 	c.Flags().Lookup("file-glob").Usage = "the glob of a file-glob rule, or the files a prose rule covers"
 	c.Flags().StringVar(&statement, "statement", "", "prose rules: what is on purpose")
-	c.Flags().StringVar(&anchor, "anchor", "", "anchor rules: the place, path:line or path:first-last")
 	return c
 }
 

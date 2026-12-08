@@ -2,6 +2,12 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- `vora rules edit` no longer takes `--anchor`: an anchor rule's place
+  can't change (Vora never changed it). Retire the rule and create a new
+  one.
+
 ## 0.3.0
 
 - `vora rules`: list, show, create, edit, retire, activate, and exclude
