@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.3.0
 
 - `vora rules`: list, show, create, edit, retire, activate, and exclude
   or include a workspace rule in one repository. `rules create` takes the
