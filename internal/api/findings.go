@@ -36,8 +36,13 @@ type Finding struct {
 	StatusReason     string `json:"status_reason"`
 	StatusReasonCode string `json:"status_reason_code"`
 	StatusChangedAt  string `json:"status_changed_at"`
+	StatusActor      *Actor `json:"status_actor"` // Who made the last status change.
 	InsertedAt       string `json:"inserted_at"`
-	WebURL           string `json:"web_url"`
+	UpdatedAt        string `json:"updated_at"`
+
+	Fingerprint string       `json:"fingerprint"` // The same problem across rows.
+	PullRequest *PullRequest `json:"pull_request"`
+	WebURL      string       `json:"web_url"`
 
 	CWE                string          `json:"cwe"`
 	Explanation        string          `json:"explanation"`
@@ -115,12 +120,56 @@ func (t *Tenant) Finding(ctx context.Context, id string) (*Finding, []byte, erro
 	return &f, raw, nil
 }
 
+// Actor is a person as Vora shows them to others: no email.
+type Actor struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// Dismissed is a dismissed finding and, when one was asked for, the rule
+// written with it.
+type Dismissed struct {
+	Finding
+	Rule *Rule `json:"rule"`
+}
+
+// UnmarshalJSON decodes the finding and the rule beside it.
+func (d *Dismissed) UnmarshalJSON(b []byte) error {
+	var r struct {
+		Rule *Rule `json:"rule"`
+	}
+	if err := json.Unmarshal(b, &r); err != nil {
+		return err
+	}
+	d.Rule = r.Rule
+	return d.Finding.UnmarshalJSON(b)
+}
+
 // DismissFinding is POST /findings/<id>/dismiss: the finding becomes
-// dismissed, with the reason and one of the six reason codes.
-func (t *Tenant) DismissFinding(ctx context.Context, id, reason, code string) (*Finding, []byte, error) {
+// dismissed, with the reason and one of the six reason codes; with rule,
+// Vora also writes the rule that keeps it so.
+func (t *Tenant) DismissFinding(ctx context.Context, id, reason, code string, rule bool) (*Dismissed, []byte, error) {
+	body := map[string]any{"reason": reason, "reason_code": code}
+	if rule {
+		body["rule"] = true
+	}
+	var d Dismissed
+	raw, err := t.Client.Send(ctx, http.MethodPost, t.Path("/findings/"+Seg(id)+"/dismiss"), nil, body, &d)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &d, raw, nil
+}
+
+// ResolveFinding is POST /findings/<id>/resolve: the finding is confirmed
+// fixed; Vora gives a reason when reason is empty.
+func (t *Tenant) ResolveFinding(ctx context.Context, id, reason string) (*Finding, []byte, error) {
+	body := map[string]string{}
+	if reason != "" {
+		body["reason"] = reason
+	}
 	var f Finding
-	raw, err := t.Client.Send(ctx, http.MethodPost, t.Path("/findings/"+Seg(id)+"/dismiss"), nil,
-		map[string]string{"reason": reason, "reason_code": code}, &f)
+	raw, err := t.Client.Send(ctx, http.MethodPost, t.Path("/findings/"+Seg(id)+"/resolve"), nil, body, &f)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -1,0 +1,125 @@
+# vora rules: what Vora is told is on purpose.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env R=5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+
+fake-vora rules.list.ok
+exits 0 vora rules list
+stdout '^RULE +KIND +STATUS +WHERE +RESOLVED +RULE TEXT$'
+stdout '^5e1a2b3c +prose +active +workspace +0 +Image tags are immutable in our ECR$'
+exits 0 vora rules list --json
+stdout '"next_cursor": null'
+
+# --for is every rule that applies there: nothing else goes with it.
+exits 2 vora rules list --for acme/api --status retired
+stderr '--for can''t be combined with other filters or paging'
+exits 2 vora rules list --for acme/api --limit 5
+exits 2 vora rules list --kind bogus
+stderr 'prose, file-glob, anchor'
+exits 2 vora rules list --scope nowhere
+exits 2 vora rules show nope
+
+fake-vora rules.show.ok
+exits 0 vora rules show $R
+stdout '^Rule 5e1a2b3c: Image tags are immutable in our ECR$'
+stdout '^Kind +prose$'
+stdout '^Status +active$'
+stdout '^Where +workspace$'
+stdout '^Statement +Image tags are immutable in our ECR$'
+stdout '^URL +http://127\.0\.0\.1:\d+/settings/rules$'
+exits 0 vora rules show $R --json
+stdout '"kind": "prose"'
+
+# Vora's text is made safe.
+fake-vora rules.list.hostile
+exits 0 vora rules list
+! stdout '\x1b'
+! stdout '\x07'
+
+# vora rules alone lists its actions.
+exits 2 vora rules
+stderr '^error: rules needs an action: activate, create, edit, exclude, include, list, retire, show$'
+
+# Write one: the kind comes first.
+fake-vora rules.create.ok
+exits 0 vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose'
+stdout '^Rule 5e1a2b3c created: infra/nonprod/\*\*$'
+stdout '^URL +http://127\.0\.0\.1:\d+/'
+exits 0 vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose' --json
+stdout '"kind": "file_glob"'
+fake-vora repositories.search_api rules.create.anchor
+exits 0 vora rules create anchor src/app.ts:12-14 --category injection --repo acme/api
+stdout '^Rule [0-9a-f]{8} created: src/app\.ts:12-14 \(injection\)$'
+fake-vora rules.create.invalid
+exits 1 vora rules create file-glob 'x/**'
+stderr '  reason: can''t be blank'
+fake-vora rules.create.forbidden
+exits 1 vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose'
+stderr 'to let you write rules'
+exits 2 vora rules create anchor src/app.ts
+stderr 'path:line'
+exits 2 vora rules create prose 'x' --reason 'y'
+stderr '--reason is for file-glob rules'
+exits 2 vora rules create file-glob 'x/**' --category injection
+exits 2 vora rules create bogus 'x'
+exits 2 vora rules create prose
+
+# Edit: only what's given is sent; a replacement is named.
+exits 2 vora rules edit $R
+stderr 'edit needs at least one of'
+fake-vora rules.update.replaced
+exits 0 vora rules edit $R --statement 'Image tags are immutable'
+stdout '^Rule a1b2c3d4 replaces 5e1a2b3c\.$'
+fake-vora rules.update.cleared
+exits 0 vora rules edit $R --category ''
+stdout '^Rule 5e1a2b3c changed\.$'
+
+# Retire needs a reason; a retired rule stays retired.
+exits 2 vora rules retire $R
+stderr 'retire needs --reason'
+fake-vora rules.retire.ok
+exits 0 vora rules retire $R --reason 'Tags are mutable now'
+stdout '^Rule 5e1a2b3c retired: the findings it resolved reopen\.$'
+fake-vora rules.retire.retired
+exits 1 vora rules retire $R --reason 'Again'
+stderr 'This rule is retired'
+
+fake-vora rules.activate.ok
+exits 0 vora rules activate $R
+stdout '^Rule 5e1a2b3c is active\.$'
+fake-vora rules.activate.not_proposed
+exits 1 vora rules activate $R
+stderr 'Only a proposed rule'
+
+# Switch a workspace rule off, and on, in one repository.
+fake-vora repositories.search_api rules.exclude.ok
+exits 0 vora rules exclude $R --repo acme/api --reason 'Mutable tags here'
+stdout '^Rule 5e1a2b3c switched off in acme/api\.$'
+fake-vora repositories.search_api rules.include.ok
+exits 0 vora rules include $R --repo acme/api
+stdout '^Rule 5e1a2b3c switched on in acme/api\.$'
+fake-vora repositories.search_api rules.exclude.not_workspace_rule
+exits 1 vora rules exclude $R --repo acme/api
+exits 2 vora rules exclude $R
+stderr 'exclude needs --repo'
+
+# A repository by its id is still named by its full name.
+fake-vora rules.exclude.ok
+exits 0 vora rules exclude $R --repo RepApi7Kq2Xp --reason 'Mutable tags here'
+stdout '^Rule 5e1a2b3c switched off in acme/api\.$'
+
+# Not allowed to read repositories says that, not "write rules".
+fake-vora repositories.search_forbidden
+exits 1 vora rules exclude $R --repo acme/api
+stderr 'to let you read repositories'
+
+# Vora's text in show is made safe.
+fake-vora rules.show.hostile
+exits 0 vora rules show $R
+! stdout '\x1b'
+! stdout '\x07'
+
+# Edit's --file-glob is a file-glob rule's glob too.
+exec vora rules edit --help
+stdout 'the glob of a file-glob rule, or the files a prose rule covers'

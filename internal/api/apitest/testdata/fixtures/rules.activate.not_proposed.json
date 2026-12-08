@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": {},
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa/activate",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "not_proposed",
+        "message": "Only a proposed rule can be activated."
+      }
+    },
+    "headers": {},
+    "status": 409
+  }
+}

@@ -162,7 +162,7 @@ func TestFindingsAndChanges(t *testing.T) {
 	if explanation != "Opened." || suggestion != "Escape it." || len(tests) != 1 || len(controls) != 1 || !strings.Contains(string(evidence), "System.shell") {
 		t.Errorf("prose = %q, %q, %q, %q, %s", explanation, suggestion, tests, controls, evidence)
 	}
-	d, _, err := tr.DismissFinding(context.Background(), id, "Sanitized first", "not_exploitable")
+	d, _, err := tr.DismissFinding(context.Background(), id, "Sanitized first", "not_exploitable", false)
 	if err != nil || d.Status != "dismissed" {
 		t.Fatalf("dismiss = %+v, %v", d, err)
 	}

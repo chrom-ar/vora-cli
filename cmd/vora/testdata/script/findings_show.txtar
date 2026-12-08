@@ -58,3 +58,12 @@ stdout '"cwe": "CWE-78"'
 # Not a finding.
 exits 2 vora findings show nope
 stderr '^error: "nope" isn''t a finding id or a finding''s web address$'
+
+# Who changed it, its pull request, fingerprint and last change.
+fake-vora findings.show.people
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^Changed by   Ana Gómez$'
+stdout '^Pull request #42 Sanitize\x{FFFD}\[2J input$'
+stdout '^Fingerprint  fp_9c2e41$'
+stdout '^Updated      '
+! stdout '\x1b'

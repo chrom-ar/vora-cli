@@ -108,7 +108,29 @@ vora findings show 3f1c9a52                        # where, why, how to fix
 vora findings dismiss 3f1c9a52 --reason 'Sanitized first' --reason-code not_exploitable
 vora findings accept 3f1c9a52 --reason 'Known and scheduled'
 vora findings reopen 3f1c9a52
+vora findings resolve 3f1c9a52 --reason 'Patched in !42'  # confirm it fixed
+vora findings dismiss 3f1c9a52 --reason 'Test fixture' --reason-code false_positive --rule
 ```
+
+`--rule` also writes the rule that keeps that finding dismissed in later
+scans (it needs leave to write rules).
+
+To keep a copy in step, list what changed since your last run, in any
+status, oldest change first:
+
+```sh
+vora findings list --updated-since 2026-12-01T09:00:00Z --all --json
+vora findings list --since 7d --until 1d          # found in that window
+vora findings list --repo acme/api --pull-request 42
+vora findings list --fingerprint <fp>             # the same problem on every branch
+```
+
+Keep the largest `updated_at` you processed and ask next time from five
+minutes before it: a scan's changes can land just behind a mark you
+already passed. Skip the rows you've already seen.
+
+`--updated-since`, `--since` and `--until` take a date, an RFC 3339 time
+or a duration back from now (`24h`, `7d`).
 
 The reason codes are `false_positive`, `not_exploitable`,
 `accepted_risk`, `fixed_elsewhere`, `duplicate` and `rule`. Where your
@@ -116,6 +138,30 @@ organization signs a change, vora says so and gives the page to sign on.
 
 Every list takes `--limit` (1 to 100), `--cursor` (from the `More:` line
 on stderr) and `--all` (every page).
+
+## Rules
+
+A rule tells Vora something in your code is on purpose, so the findings
+it covers are resolved, now and in later scans. Rules are the
+workspace's, unless `--repo` makes them one repository's.
+
+```sh
+vora rules create prose 'Image tags are immutable in our ECR'
+vora rules create prose 'Test keys only' --category credentials --file-glob 'test/**'
+vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose'
+vora rules create anchor src/app.ts:12-14 --category injection --repo acme/api
+vora rules list                        # active ones; --status proposed, retired
+vora rules list --for acme/api         # every rule that applies there
+vora rules show 5e1a2b3c
+vora rules edit 5e1a2b3c --category '' # an empty value clears it
+vora rules activate 5e1a2b3c           # one Vora proposed
+vora rules exclude 5e1a2b3c --repo acme/api --reason 'Mutable tags here'
+vora rules include 5e1a2b3c --repo acme/api
+vora rules retire 5e1a2b3c --reason 'Tags are mutable now'
+```
+
+Rewording a rule that has already resolved findings makes a new one:
+vora names it. Retiring a rule reopens what it resolved.
 
 ## The fix loop
 

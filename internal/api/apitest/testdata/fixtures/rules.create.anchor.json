@@ -1,0 +1,45 @@
+{
+  "request": {
+    "body": {
+      "kind": "exact_anchor",
+      "file_path": "src/app.ts",
+      "line_start": 12,
+      "line_end": 14,
+      "category": "injection",
+      "repository_id": "RepApi7Kq2Xp"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "activated_at": "2026-12-05T12:00:00Z",
+      "category": "injection",
+      "excluded_in": [],
+      "file_glob": null,
+      "file_path": "src/app.ts",
+      "id": "5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "kind": "exact_anchor",
+      "line_end": 14,
+      "line_start": 12,
+      "proposed_by": "reviewer",
+      "reason": null,
+      "repository": {
+        "id": "RepApi7Kq2Xp",
+        "full_name": "acme/api"
+      },
+      "resolved_count": 0,
+      "retired_at": null,
+      "retired_reason": null,
+      "statement": null,
+      "status": "active",
+      "supersedes_rule_id": null,
+      "version": 1,
+      "web_url": "http://vora.test/settings/rules"
+    },
+    "headers": {},
+    "status": 201
+  }
+}

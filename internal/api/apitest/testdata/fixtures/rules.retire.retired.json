@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": {
+      "reason": "Again"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa/retire",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "retired",
+        "message": "This rule is retired. Write a new one."
+      }
+    },
+    "headers": {},
+    "status": 409
+  }
+}

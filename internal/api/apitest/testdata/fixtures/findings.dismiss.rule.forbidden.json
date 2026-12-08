@@ -1,0 +1,22 @@
+{
+  "request": {
+    "body": {
+      "reason": "Image tags are immutable in our ECR",
+      "reason_code": "false_positive",
+      "rule": true
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/dismiss",
+    "query": null
+  },
+  "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "This token can’t do that."
+      }
+    }
+  }
+}

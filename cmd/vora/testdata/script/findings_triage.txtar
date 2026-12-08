@@ -26,7 +26,7 @@ stderr '^only you can sign it, in the browser: http://127\.0\.0\.1:\d+/findings/
 # An agent's token can't set aside a finding that steers agents.
 fake-vora findings.dismiss.protected
 exits 1 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Sanitized first' --reason-code false_positive
-stderr '^error: An agent can''t dismiss or accept this finding\. A person must\.$'
+stderr '^error: An agent can''t set this finding aside\. A person must\.$'
 stderr '^only a person can change this finding: run vora login without --agent$'
 
 fake-vora findings.accept.ok findings.reopen.ok
@@ -38,3 +38,23 @@ exits 0 vora findings reopen bf080ece-d648-451c-8efb-0cf6a305b16a
 stdout '^bf080ece is open again\.$'
 exits 0 vora findings reopen bf080ece-d648-451c-8efb-0cf6a305b16a --json
 stdout '"status": "open"'
+
+# Confirm a finding fixed.
+fake-vora findings.resolve.ok
+exits 0 vora findings resolve 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Patched in !42'
+stdout '^3f1c9a52 is fixed\.$'
+
+# Dismiss, and write the rule that keeps it so.
+fake-vora findings.dismiss.rule.ok
+exits 0 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Image tags are immutable in our ECR' --reason-code false_positive --rule
+stdout '^3f1c9a52 is dismissed \(false_positive\)\.$'
+stdout '^Rule 5e1a2b3c written: lib/app/shell\.ex:'
+fake-vora findings.dismiss.rule.forbidden
+exits 1 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Image tags are immutable in our ECR' --reason-code false_positive --rule
+stderr 'to let you change findings and write rules'
+
+# A Vora that writes no rule says so: the finding is dismissed, the rule isn't there.
+fake-vora findings.dismiss.rule.missing
+exits 1 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Image tags are immutable in our ECR' --reason-code false_positive --rule
+stdout '^3f1c9a52 is dismissed \(false_positive\)\.$'
+stderr '^error: the finding is dismissed, but Vora wrote no rule: this Vora may not write rules on dismiss yet\. Run vora rules create$'

@@ -1,0 +1,35 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "activated_at": "2026-12-05T12:00:00Z",
+      "category": null,
+      "excluded_in": [],
+      "file_glob": null,
+      "file_path": null,
+      "id": "5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "kind": "prose",
+      "line_end": null,
+      "line_start": null,
+      "proposed_by": "reviewer",
+      "reason": null,
+      "repository": null,
+      "resolved_count": 0,
+      "retired_at": null,
+      "retired_reason": null,
+      "statement": "Image tags are immutable in our ECR",
+      "status": "active",
+      "supersedes_rule_id": null,
+      "version": 1,
+      "web_url": "http://vora.test/settings/rules"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

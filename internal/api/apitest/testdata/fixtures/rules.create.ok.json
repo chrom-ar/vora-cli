@@ -1,0 +1,39 @@
+{
+  "request": {
+    "body": {
+      "file_glob": "infra/nonprod/**",
+      "kind": "file_glob",
+      "reason": "WAF logs are off in nonprod on purpose"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "activated_at": "2026-12-05T12:00:00Z",
+      "category": null,
+      "excluded_in": [],
+      "file_glob": "infra/nonprod/**",
+      "file_path": null,
+      "id": "5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "kind": "file_glob",
+      "line_end": null,
+      "line_start": null,
+      "proposed_by": "reviewer",
+      "reason": "WAF logs are off in nonprod on purpose",
+      "repository": null,
+      "resolved_count": 0,
+      "retired_at": null,
+      "retired_reason": null,
+      "statement": null,
+      "status": "active",
+      "supersedes_rule_id": null,
+      "version": 1,
+      "web_url": "http://vora.test/settings/rules"
+    },
+    "headers": {},
+    "status": 201
+  }
+}

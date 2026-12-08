@@ -1,0 +1,26 @@
+{
+  "request": {
+    "body": {
+      "file_glob": "x/**",
+      "kind": "file_glob"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "reason": [
+            "can't be blank"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

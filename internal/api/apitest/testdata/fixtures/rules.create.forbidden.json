@@ -1,0 +1,22 @@
+{
+  "request": {
+    "body": {
+      "file_glob": "infra/nonprod/**",
+      "kind": "file_glob",
+      "reason": "WAF logs are off in nonprod on purpose"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
+    "query": null
+  },
+  "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "This token can’t do that."
+      }
+    }
+  }
+}

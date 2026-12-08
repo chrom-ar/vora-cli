@@ -48,9 +48,21 @@ stderr '^error: no repository named "acme/nothing" in this workspace: run vora r
 
 # findings alone needs an action.
 exits 2 vora findings
-stderr '^error: findings needs an action: accept, dismiss, fixed, list, proof, prove, reopen, show$'
+stderr '^error: findings needs an action: accept, dismiss, fixed, list, proof, prove, reopen, resolve, show$'
 
 # --scope lists the findings kept apart for a branch or a commit.
 fake-vora findings.list.scoped
 exits 0 vora findings list --scope branch:feat/export
 stdout '^No open findings\.$'
+
+# What changed since a time, oldest change first.
+fake-vora findings.list.updated_since
+exits 0 vora findings list --updated-since 2026-12-05T12:00:00Z --limit 1
+exits 2 vora findings list --pull-request 42
+stderr '--pull-request needs --repo'
+exits 2 vora findings list --since soon
+stderr '--since takes a date \(2026-12-01\), a time \(RFC 3339\) or a duration back from now \(24h, 7d\)'
+exits 2 vora findings list --repo acme/api --pull-request 0
+stderr '--pull-request takes a number from 1'
+exec vora findings list --help
+stdout 'With --updated-since, every status is listed, oldest change first'

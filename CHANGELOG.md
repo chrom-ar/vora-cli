@@ -2,6 +2,20 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- `vora rules`: list, show, create, edit, retire, activate, and exclude
+  or include a workspace rule in one repository. `rules create` takes the
+  kind first: `prose '<statement>'`, `file-glob '<glob>' --reason …` or
+  `anchor <path>:<lines>`.
+- `vora findings resolve <id>`: confirm a finding fixed.
+- `vora findings dismiss … --rule` also writes the rule that keeps it so.
+- `vora findings list --updated-since` (every status, oldest change
+  first, for keeping a copy in step), `--since`, `--until`,
+  `--pull-request` (with `--repo`) and `--fingerprint`.
+- `vora findings show` says who changed the status last, the pull
+  request, the fingerprint and when the finding last changed.
+
 ## 0.2.0
 
 - `vora findings fixed <id> --ref <branch>` (or `--sha <commit>`): did

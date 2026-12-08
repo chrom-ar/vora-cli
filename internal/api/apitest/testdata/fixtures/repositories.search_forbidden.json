@@ -1,0 +1,23 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories",
+    "query": [
+      [
+        "search",
+        "acme/api"
+      ]
+    ]
+  },
+  "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "This token can’t do that."
+      }
+    }
+  }
+}

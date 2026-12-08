@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": {
+      "repository_id": "RepApi7Kq2Xp"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa/exclude",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "not_workspace_rule",
+        "message": "Only a workspace rule can be switched off in a repository."
+      }
+    },
+    "headers": {},
+    "status": 409
+  }
+}

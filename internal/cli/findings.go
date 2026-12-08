@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/chrom-ar/vora-cli/internal/api"
@@ -63,19 +65,26 @@ func findingsStatus(s string) (api.Query, error) {
 
 func newFindingsCmd(a *app) *cobra.Command {
 	return group("findings", "What Vora found", "  vora findings list\n  vora findings show <id>\n  vora findings dismiss <id> --reason … --reason-code …",
-		newFindingsListCmd(a), newFindingsShowCmd(a), newFindingsDismissCmd(a), newFindingsAcceptCmd(a), newFindingsReopenCmd(a), newFindingsFixedCmd(a), newFindingsProofCmd(a), newFindingsProveCmd(a))
+		newFindingsListCmd(a), newFindingsShowCmd(a), newFindingsDismissCmd(a), newFindingsAcceptCmd(a), newFindingsReopenCmd(a), newFindingsResolveCmd(a), newFindingsFixedCmd(a), newFindingsProofCmd(a), newFindingsProveCmd(a))
 }
 
 func newFindingsListCmd(a *app) *cobra.Command {
 	var l listFlags
-	var status, severity, category, repo, scan, scope, q string
+	var status, severity, category, repo, scan, scope, q, updatedSince, since, until, fingerprint string
+	var pullRequest int
 	c := &cobra.Command{
-		Use:     "list",
-		Short:   "The open findings of this workspace, newest first",
+		Use:   "list",
+		Short: "The open findings of this workspace, newest first",
+		Long: "The open findings of this workspace, newest first, or those --status says.\n" +
+			"With --updated-since, every status is listed, oldest change first, unless\n" +
+			"--status says: the way to keep a copy in step.",
 		Example: "  vora findings list\n  vora findings list --severity high --json\n  vora findings list --status all --repo acme/api",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
+			if updatedSince != "" && !cmd.Flags().Changed("status") {
+				status = "all"
+			}
 			sq, err := findingsStatus(status)
 			if err != nil {
 				return err
@@ -87,12 +96,30 @@ func newFindingsListCmd(a *app) *cobra.Command {
 			if err := oneOf("category", category, findingCategories...); err != nil {
 				return err
 			}
+			if cmd.Flags().Changed("pull-request") && pullRequest < 1 {
+				return usageError{errors.New("--pull-request takes a number from 1")}
+			}
+			if pullRequest != 0 && repo == "" {
+				return usageError{errors.New("--pull-request needs --repo")}
+			}
+			times := api.Query{}
+			for key, f := range map[string][2]string{"updated_since": {"updated-since", updatedSince}, "since": {"since", since}, "until": {"until", until}} {
+				v, err := whenFlag(f[0], f[1], a.env.Now())
+				if err != nil {
+					return err
+				}
+				times[key] = []string{v}
+			}
 			tr, err := a.inWorkspace(ctx)
 			if err != nil {
 				return err
 			}
 			a.forbidden = "read findings"
-			query := api.Query{"status": sq["status"], "severity": levels, "category": {category}, "scope": {scope}, "q": {q}}
+			query := api.Query{"status": sq["status"], "severity": levels, "category": {category}, "scope": {scope}, "q": {q}, "fingerprint": {fingerprint}}
+			maps.Copy(query, times)
+			if pullRequest != 0 {
+				query["pull_request"] = []string{strconv.Itoa(pullRequest)}
+			}
 			if repo != "" {
 				r, err := a.repository(ctx, tr, repo)
 				if err != nil {
@@ -121,6 +148,11 @@ func newFindingsListCmd(a *app) *cobra.Command {
 	c.Flags().StringVar(&scan, "scan", "", "only one scan's, by its id or web address")
 	c.Flags().StringVar(&scope, "scope", "", "the findings kept apart for branch:<name> or commit:<sha>, not the repository's")
 	c.Flags().StringVar(&q, "q", "", "only findings whose text matches")
+	c.Flags().StringVar(&updatedSince, "updated-since", "", "only those changed since then, in any status unless --status says, oldest change first: a date, an RFC 3339 time or a duration back (24h, 7d)")
+	c.Flags().StringVar(&since, "since", "", "only those found since then: a date, an RFC 3339 time or a duration back (24h, 7d)")
+	c.Flags().StringVar(&until, "until", "", "only those found before then: a date, an RFC 3339 time or a duration back (24h, 7d)")
+	c.Flags().IntVar(&pullRequest, "pull-request", 0, "only one pull request's, by its number; needs --repo")
+	c.Flags().StringVar(&fingerprint, "fingerprint", "", "only those with this fingerprint: the same problem across branches")
 	return c
 }
 
@@ -187,10 +219,18 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 			if f.Ref != "" {
 				repository += " on " + api.Branch(f.Ref)
 			}
+			var changedBy, pr string
+			if f.StatusActor != nil {
+				changedBy = f.StatusActor.Name
+			}
+			if f.PullRequest != nil {
+				pr = strings.TrimSpace(fmt.Sprintf("#%d %s", f.PullRequest.Number, f.PullRequest.Title))
+			}
 			for _, line := range [][2]string{
-				{"Severity", f.Severity}, {"Status", status}, {"Category", f.Category}, {"CWE", f.CWE},
-				{"Repository", repository}, {"Location", f.Location()},
-				{"Found", render.Time(f.InsertedAt, a.loc(), "2 Jan 2006 15:04")}, {"URL", f.WebURL},
+				{"Severity", f.Severity}, {"Status", status}, {"Changed by", changedBy}, {"Category", f.Category}, {"CWE", f.CWE},
+				{"Repository", repository}, {"Pull request", pr}, {"Location", f.Location()}, {"Fingerprint", f.Fingerprint},
+				{"Found", render.Time(f.InsertedAt, a.loc(), "2 Jan 2006 15:04")},
+				{"Updated", render.Time(f.UpdatedAt, a.loc(), "2 Jan 2006 15:04")}, {"URL", f.WebURL},
 			} {
 				if line[1] != "" {
 					a.out("%-12s %s", line[0], render.Safe(line[1]))
@@ -244,6 +284,7 @@ var reasonCodes = []string{"false_positive", "not_exploitable", "accepted_risk",
 
 func newFindingsDismissCmd(a *app) *cobra.Command {
 	var reason, code string
+	var rule bool
 	c := &cobra.Command{
 		Use:   "dismiss <id|url>",
 		Short: "Dismiss a finding, with a reason and one of the six reason codes",
@@ -257,13 +298,49 @@ func newFindingsDismissCmd(a *app) *cobra.Command {
 			if err := oneOf("reason code", code, reasonCodes...); err != nil {
 				return err
 			}
-			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
-				return tr.DismissFinding(ctx, id, reason, code)
+			var written *api.Rule
+			err := a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
+				if rule {
+					a.forbidden = "change findings and write rules"
+				}
+				d, raw, err := tr.DismissFinding(ctx, id, reason, code, rule)
+				if err != nil {
+					return nil, nil, err
+				}
+				written = d.Rule
+				return &d.Finding, raw, nil
 			}, func(f *api.Finding) string { return fmt.Sprintf("dismissed (%s).", render.Safe(f.StatusReasonCode)) })
+			switch {
+			case err != nil || !rule:
+				return err
+			case written == nil:
+				return errors.New("the finding is dismissed, but Vora wrote no rule: this Vora may not write rules on dismiss yet. Run vora rules create")
+			case !a.flags.json:
+				a.out("Rule %s written: %s", shortID(written.ID), render.Safe(written.Text()))
+			}
+			return nil
 		},
 	}
 	c.Flags().StringVar(&reason, "reason", "", "why, in a few words")
 	c.Flags().StringVar(&code, "reason-code", "", "one of: "+strings.Join(reasonCodes, ", "))
+	c.Flags().BoolVar(&rule, "rule", false, "also write the rule that keeps it so (needs leave to write rules)")
+	return c
+}
+
+func newFindingsResolveCmd(a *app) *cobra.Command {
+	var reason string
+	c := &cobra.Command{
+		Use:     "resolve <id|url>",
+		Short:   "Confirm a finding fixed",
+		Example: "  vora findings resolve 3f1c9a52\n  vora findings resolve 3f1c9a52 --reason 'Patched in !42'",
+		Args:    oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
+				return tr.ResolveFinding(ctx, id, reason)
+			}, func(f *api.Finding) string { return render.Safe(f.Status) + "." })
+		},
+	}
+	c.Flags().StringVar(&reason, "reason", "", "why, in a few words (Vora's default: Confirmed fixed)")
 	return c
 }
 

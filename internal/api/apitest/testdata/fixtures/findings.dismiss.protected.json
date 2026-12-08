@@ -12,7 +12,7 @@
     "body": {
       "error": {
         "code": "protected_finding",
-        "message": "An agent can't dismiss or accept this finding. A person must."
+        "message": "An agent can't set this finding aside. A person must."
       }
     },
     "headers": {},

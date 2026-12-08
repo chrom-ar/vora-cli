@@ -15,6 +15,7 @@
       "finding": {
         "category": "injection",
         "file_path": "lib/app/shell.ex",
+        "fingerprint": "fp-open",
         "first_seen_scan_id": null,
         "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
         "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
@@ -22,6 +23,7 @@
         "last_seen_scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
         "line_end": 14,
         "line_start": 12,
+        "pull_request": null,
         "ref": "master",
         "repository": {
           "full_name": "acme/api",
@@ -32,16 +34,19 @@
         "scope": null,
         "severity": "high",
         "status": "open",
+        "status_actor": null,
         "status_changed_at": null,
         "status_reason": null,
         "status_reason_code": null,
         "target_kind": "push",
         "title": "User input reaches a shell",
+        "updated_at": "2026-12-05T12:00:00Z",
         "web_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"
       },
       "match": {
         "category": "credentials",
         "file_path": "lib/app/fp-open.ex",
+        "fingerprint": "fp-open",
         "first_seen_scan_id": null,
         "head_sha": "bb4b9e6789cdef0123456789abcdef0123456789",
         "id": "b7a1c0de-5555-4555-8555-555555555555",
@@ -49,6 +54,7 @@
         "last_seen_scan_id": "b7a1c0de-4444-4444-8444-444444444444",
         "line_end": 14,
         "line_start": 14,
+        "pull_request": null,
         "ref": "feat/export",
         "repository": {
           "full_name": "acme/api",
@@ -59,11 +65,13 @@
         "scope": "branch:feat/export",
         "severity": "high",
         "status": "open",
+        "status_actor": null,
         "status_changed_at": null,
         "status_reason": null,
         "status_reason_code": null,
         "target_kind": "push",
         "title": "User input reaches a shell",
+        "updated_at": "2026-12-05T12:00:00Z",
         "web_url": "http://vora.test/findings/b7a1c0de-5555-4555-8555-555555555555"
       },
       "scan": {
