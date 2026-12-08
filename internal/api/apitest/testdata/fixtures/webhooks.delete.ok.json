@@ -1,0 +1,13 @@
+{
+  "request": {
+    "body": null,
+    "method": "DELETE",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd",
+    "query": null
+  },
+  "response": {
+    "body": null,
+    "headers": {},
+    "status": 204
+  }
+}

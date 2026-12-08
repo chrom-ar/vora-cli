@@ -71,6 +71,7 @@
         "web_url": "http://vora.test/repositories/RepApi7Kq2Xp/settings"
       },
       "first_seen_scan_id": null,
+      "status_sha": null,
       "cwe": null,
       "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
       "ref": "master",

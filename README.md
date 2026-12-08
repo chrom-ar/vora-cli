@@ -163,6 +163,28 @@ vora rules retire 5e1a2b3c --reason 'Tags are mutable now'
 Rewording a rule that has already resolved findings makes a new one:
 vora names it. Retiring a rule reopens what it resolved.
 
+## Webhooks
+
+Vora POSTs a workspace's events to your receiver: a scan finished, failed
+or was skipped; the prover proved, refuted or couldn't tell. Each POST is
+signed: `X-Vora-Signature: sha256=<hex>`, the HMAC-SHA256 of the body
+with the webhook's secret.
+
+```sh
+vora webhooks events                   # what you can subscribe to
+vora webhooks create 'Triage agent' https://agent.example.com/vora --events scan.finished,scan.failed
+vora webhooks list
+vora webhooks test 7f0b1c2d            # 0 when the receiver answered 2xx
+vora webhooks deliveries 7f0b1c2d      # newest first
+vora webhooks redeliver 7f0b1c2d 9a8b7c6d
+vora webhooks edit 7f0b1c2d --events scan.finished,scan.failed,scan.skipped
+vora webhooks rotate 7f0b1c2d          # a new secret; the old one stops at once
+vora webhooks delete 7f0b1c2d          # asks first; --yes when it can't
+```
+
+`create` and `rotate` print the secret once: keep it then, Vora won't
+show it again.
+
 ## The fix loop
 
 For a coding agent, or CI, closing the loop on a finding:

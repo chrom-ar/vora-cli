@@ -1,0 +1,13 @@
+{
+  "request": {
+    "body": {},
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd/deliveries/7f0b1c2d-ffff-4fff-8fff-ffffffffffff/redeliver",
+    "query": null
+  },
+  "response": {
+    "body": null,
+    "headers": {},
+    "status": 202
+  }
+}

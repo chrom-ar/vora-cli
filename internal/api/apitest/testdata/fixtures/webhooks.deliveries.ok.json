@@ -1,0 +1,27 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd/deliveries",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "error": null,
+          "event": "scan.finished",
+          "id": "7f0b1c2d-ffff-4fff-8fff-ffffffffffff",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "latency_ms": 84,
+          "redelivery_of_id": null,
+          "response_code": 200,
+          "status": "delivered"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

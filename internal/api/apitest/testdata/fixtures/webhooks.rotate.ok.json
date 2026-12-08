@@ -1,0 +1,22 @@
+{
+  "request": {
+    "body": {},
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd/rotate",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "created_at": "2026-12-05T12:00:00Z",
+      "events": [
+        "scan.finished"
+      ],
+      "id": "7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd",
+      "name": "Triage agent",
+      "secret": "5555555555555555555555555555555555555555555555555555555555555555",
+      "url": "https://agent.example.com/vora"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

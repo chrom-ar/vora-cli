@@ -76,6 +76,7 @@ func run(args []string, d deps) int {
 		Now:              now,
 		StdoutIsTerminal: term.IsTerminal(int(os.Stdout.Fd())),
 		StderrIsTerminal: term.IsTerminal(int(os.Stderr.Fd())),
+		StdinIsTerminal:  term.IsTerminal(int(os.Stdin.Fd())),
 		CacheDir:         cacheDir,
 		Executable:       executable(),
 		Sleep:            d.sleep,

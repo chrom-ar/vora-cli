@@ -51,6 +51,7 @@ type Env struct {
 
 	StdoutIsTerminal bool
 	StderrIsTerminal bool
+	StdinIsTerminal  bool // Whether vora can ask a question and read the answer.
 
 	CacheDir  string // The platform's user cache directory; "" disables the update notice.
 	UpdateURL string // Where to ask for the latest release; "" is update.LatestURL.
@@ -182,7 +183,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	add("start", newLoginCmd(a), newLogoutCmd(a), newWhoamiCmd(a), newUseCmd(a))
 	add("places", newOrgsCmd(a), newWorkspacesCmd(a))
-	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newRulesCmd(a), newProverCmd(a))
+	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newRulesCmd(a), newWebhooksCmd(a), newProverCmd(a))
 	add("more", newVersionCmd(a))
 	root.SetHelpCommandGroupID("more")
 	root.SetCompletionCommandGroupID("more")

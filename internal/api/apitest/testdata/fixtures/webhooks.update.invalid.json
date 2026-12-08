@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "url": "http://agent.example.com/vora"
+    },
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "url": [
+            "Use an https:// address of at most 2000 characters."
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

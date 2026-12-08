@@ -2,6 +2,13 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- `vora webhooks`: list, events, show, create, edit, rotate, test,
+  delete, deliveries and redeliver. `create` and `rotate` print the
+  signing secret once; `delete` asks first (`--yes` skips, and is needed
+  when it can't ask); `test` exits 0 only when the receiver answered 2xx.
+
 ## 0.3.1
 
 - `vora rules edit` no longer takes `--anchor`: an anchor rule's place

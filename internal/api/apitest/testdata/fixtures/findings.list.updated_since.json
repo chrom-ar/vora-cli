@@ -43,13 +43,14 @@
           "status_changed_at": null,
           "status_reason": null,
           "status_reason_code": null,
+          "status_sha": null,
           "target_kind": "push",
           "title": "User input reaches a shell",
           "updated_at": "2026-12-05T12:00:00Z",
           "web_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"
         }
       ],
-      "next_cursor": "MjAyNi0xMi0wOFQxNTo0NzozMi42NDQ5ODRafDYwMzJkMTA4LTk2NTYtNDYxZS1hZGJhLWUwMTdmOGFhMDU1Yw"
+      "next_cursor": "MjAyNi0xMi0wOFQxODo0MDowOC4wMTMxODFafDE5OTQ5OGQ5LTU0MDctNDIyZi1hOWI0LTY1NTBjNzNjMzFiNg"
     },
     "headers": {},
     "status": 200

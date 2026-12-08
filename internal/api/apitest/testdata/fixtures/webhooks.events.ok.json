@@ -1,0 +1,41 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/events",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "label": "Proved",
+          "name": "attempt.proved"
+        },
+        {
+          "label": "Refuted",
+          "name": "attempt.refuted"
+        },
+        {
+          "label": "Inconclusive",
+          "name": "attempt.inconclusive"
+        },
+        {
+          "label": "Scan finished",
+          "name": "scan.finished"
+        },
+        {
+          "label": "Scan failed",
+          "name": "scan.failed"
+        },
+        {
+          "label": "Scan skipped",
+          "name": "scan.skipped"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

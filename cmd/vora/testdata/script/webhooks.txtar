@@ -1,0 +1,127 @@
+# vora webhooks: where Vora POSTs a workspace's events.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env W=7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd
+
+fake-vora webhooks.list.ok
+exits 0 vora webhooks list
+stdout '^WEBHOOK +NAME +URL +EVENTS +CREATED$'
+stdout '^7f0b1c2d +Triage agent +https://agent\.example\.com/vora +scan\.finished +'
+exits 0 vora webhooks list --json
+stdout '"next_cursor": null'
+
+fake-vora webhooks.events.ok
+exits 0 vora webhooks events
+stdout '^EVENT +LABEL$'
+stdout '^scan\.finished +Scan finished$'
+
+# A short id is looked up in the list; a full one is sent as is.
+fake-vora webhooks.list.ok webhooks.show.ok
+exits 0 vora webhooks show 7f0b1c2d
+stdout '^Webhook 7f0b1c2d: Triage agent$'
+stdout '^URL +https://agent\.example\.com/vora$'
+stdout '^Events +scan\.finished$'
+fake-vora webhooks.show.ok
+exits 0 vora webhooks show $W --json
+stdout '"name": "Triage agent"'
+fake-vora webhooks.list.two
+exits 2 vora webhooks show 7f0b1c2d
+stderr '7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd'
+stderr '7f0b1c2d-9999-4999-8999-999999999999'
+fake-vora webhooks.list.ok
+exits 1 vora webhooks show abcdef12
+stderr 'no webhook abcdef12 in this workspace: run vora webhooks list'
+exits 2 vora webhooks show nope
+
+fake-vora webhooks.deliveries.ok
+exits 0 vora webhooks deliveries $W
+stdout '^DELIVERY +EVENT +STATUS +CODE +LATENCY +WHEN +ERROR$'
+stdout '^7f0b1c2d +scan\.finished +delivered +200 +84ms +'
+
+# A receiver's error is made safe; a redelivery says so.
+fake-vora webhooks.deliveries.hostile
+exits 0 vora webhooks deliveries $W
+! stdout '\x1b'
+stdout 'failed \(again\) +- +- '
+
+# vora webhooks alone lists its actions.
+exits 2 vora webhooks
+stderr '^error: webhooks needs an action: create, delete, deliveries, edit, events, list, redeliver, rotate, show, test$'
+
+# Create: the secret is said once, on stdout; never under --verbose.
+fake-vora webhooks.create.ok
+exits 0 vora webhooks create 'Triage agent' https://agent.example.com/vora --events scan.finished,scan.failed
+stdout '^Webhook 7f0b1c2d created: Triage agent → https://agent\.example\.com/vora$'
+stdout '^Secret +5{64}$'
+stderr 'Keep it now: Vora won''t show it again \(vora webhooks rotate makes a new one\)\.'
+exits 0 vora webhooks create 'Triage agent' https://agent.example.com/vora --events ' scan.finished, scan.failed,' -v
+! stderr 5555555555
+exits 0 vora webhooks create 'Triage agent' https://agent.example.com/vora --events scan.finished,scan.failed --json
+stdout '"secret"'
+exits 2 vora webhooks create 'Triage agent' https://agent.example.com/vora
+stderr 'create needs --events'
+fake-vora webhooks.create.forbidden
+exits 1 vora webhooks create 'Triage agent' https://agent.example.com/vora --events scan.finished,scan.failed
+stderr 'to let you create webhooks'
+
+# Edit sends what's given.
+fake-vora webhooks.update.invalid
+exits 1 vora webhooks edit $W --url http://agent.example.com/vora
+stderr 'url: Use an https://'
+exits 2 vora webhooks edit $W
+stderr 'edit needs at least one of --name, --url, --events'
+fake-vora webhooks.update.ok
+exits 0 vora webhooks edit $W --name Agent
+stdout '^Webhook 7f0b1c2d changed\.$'
+
+fake-vora webhooks.rotate.ok
+exits 0 vora webhooks rotate $W
+stdout '^Webhook 7f0b1c2d has a new secret; the old one stopped signing\.$'
+stdout '^Secret +5{64}$'
+
+# Test: only a 2xx is delivered.
+fake-vora webhooks.show.ok webhooks.test.ok
+exits 0 vora webhooks test $W
+stdout '^Delivered to https://agent\.example\.com/vora \(200\)\.$'
+fake-vora webhooks.show.ok webhooks.test.refused
+exits 1 vora webhooks test $W
+stdout '^Not delivered: https://agent\.example\.com/vora answered 500\.$'
+fake-vora webhooks.show.ok webhooks.test.unreachable
+exits 1 vora webhooks test $W
+stdout '^Not delivered: https://agent\.example\.com/vora couldn''t be reached \(timeout, DNS or TLS\)\.$'
+
+# Delete asks; when it can't, it needs --yes, and nothing is sent.
+exits 2 vora webhooks delete $W
+stderr 'delete needs --yes when it can''t ask'
+fake-vora webhooks.delete.ok
+exits 0 vora webhooks delete $W --yes
+stdout '^Webhook 7f0b1c2d deleted\.$'
+
+fake-vora webhooks.redeliver.ok
+exits 0 vora webhooks redeliver $W 7f0b1c2d-ffff-4fff-8fff-ffffffffffff
+stdout '^Delivery 7f0b1c2d sent again\.$'
+
+# Under --json, an empty answer from Vora is nothing on stdout, and done.
+fake-vora webhooks.redeliver.ok
+exits 0 vora webhooks redeliver $W 7f0b1c2d-ffff-4fff-8fff-ffffffffffff --json
+! stdout .
+fake-vora webhooks.delete.ok
+exits 0 vora webhooks delete $W --yes --json
+! stdout .
+
+# A shared prefix is "ambiguous", with its matches, as for scans.
+fake-vora webhooks.list.two
+exits 2 vora webhooks show 7f0b1c2d --json
+stderr '"code":"ambiguous"'
+stderr '"matches":\["7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd","7f0b1c2d-9999-4999-8999-999999999999"\]'
+
+# Rotate's secret isn't on stderr under --verbose either.
+fake-vora webhooks.rotate.ok
+exits 0 vora webhooks rotate $W -v
+! stderr 5555555555
+
+# test --json is Vora's answer, with no read of the webhook.
+fake-vora webhooks.test.ok
+exits 0 vora webhooks test $W --json
+stdout '"delivered": true'

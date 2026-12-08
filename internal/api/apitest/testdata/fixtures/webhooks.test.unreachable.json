@@ -1,0 +1,16 @@
+{
+  "request": {
+    "body": {},
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/webhooks/7f0b1c2d-dddd-4ddd-8ddd-dddddddddddd/test",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "delivered": false,
+      "status": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

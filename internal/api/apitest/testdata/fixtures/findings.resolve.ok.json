@@ -43,6 +43,7 @@
       "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
       "scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
       "first_seen_scan_id": null,
+      "status_sha": null,
       "cwe": null,
       "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
       "ref": "master",
