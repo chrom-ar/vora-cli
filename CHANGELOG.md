@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.4.0
 
 - `vora webhooks`: list, events, show, create, edit, rotate, test,
   delete, deliveries and redeliver. `create` and `rotate` print the
