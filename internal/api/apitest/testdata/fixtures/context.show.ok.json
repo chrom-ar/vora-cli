@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/context",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": "Every public endpoint sits behind our API gateway, which checks the session token.",
+      "paths": [
+        ".vora/context.md"
+      ]
+    },
+    "headers": {},
+    "status": 200
+  }
+}

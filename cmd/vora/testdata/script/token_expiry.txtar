@@ -1,0 +1,34 @@
+# Tokens from vora login expire. login and whoami say when, every command
+# warns in the last week, and an expired token says so.
+fake-vora login.device.ok login.token.ok me.expiring me.token.delete.ok
+exits 0 vora login
+stdout '^Signed in to http://127\.0\.0\.1:\d+ as ana@acme\.example \(token "laptop", write access, expires 8 Dec 2026\)\.$'
+grep 2026-12-08T12:00:00Z config/vora/config.json
+
+exits 0 vora whoami
+stdout '^Token "laptop": write access, expires 8 Dec 2026$'
+stderr '^warning: this token expires in 3 days \(8 Dec 2026\): run vora login for a new one$'
+
+# A VORA_TOKEN isn't warned about: vora doesn't know when it ends.
+env VORA_TOKEN=vorap_test_token_laptop
+exits 0 vora whoami
+! stderr warning
+env VORA_TOKEN=
+
+# Signing out forgets the date.
+exits 0 vora logout
+! grep 2026-12-08 config/vora/config.json
+
+# A token with no end says so.
+env VORA_TOKEN=vorap_test_token_laptop
+fake-vora me.two_orgs
+exits 0 vora whoami
+stdout '^Token "laptop" from VORA_TOKEN: write access, never expires$'
+
+# Expired: exit 3, Vora's line and what to do.
+fake-vora me.token_expired
+exits 3 vora whoami
+stderr 'This token has expired'
+stderr 'this VORA_TOKEN has expired: make a new one, or unset it and run: vora login'
+exits 3 vora whoami --json
+stderr '"code":"token_expired"'

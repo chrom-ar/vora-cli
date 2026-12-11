@@ -187,6 +187,22 @@ type Config struct {
 	URL string `json:"url,omitempty"` // The Vora last signed in to.
 	// Defaults are what vora use chose, per Vora URL.
 	Defaults map[string]Default `json:"defaults,omitempty"`
+	// TokenExpiresAt is when the stored token ends, per Vora URL; a token
+	// that never ends has none.
+	TokenExpiresAt map[string]string `json:"token_expires_at,omitempty"`
+}
+
+// SetTokenExpiry records when url's stored token ends: at, or never when
+// at is empty.
+func (c *Config) SetTokenExpiry(url, at string) {
+	if at == "" {
+		delete(c.TokenExpiresAt, url)
+		return
+	}
+	if c.TokenExpiresAt == nil {
+		c.TokenExpiresAt = map[string]string{}
+	}
+	c.TokenExpiresAt[url] = at
 }
 
 // Default is the organization and workspace commands use when nothing

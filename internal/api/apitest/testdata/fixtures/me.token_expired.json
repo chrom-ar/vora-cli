@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/me",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "token_expired",
+        "message": "This token has expired. Make a new one, or run vora login again."
+      }
+    },
+    "headers": {
+      "www-authenticate": "Bearer error=\"invalid_token\""
+    },
+    "status": 401
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "context": "Card numbers never reach our servers: the payment provider replaces them with a token in the browser.",
+      "paths": [
+        ".vora/context.md",
+        "docs/security-context.md"
+      ]
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/context",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": "Card numbers never reach our servers: the payment provider replaces them with a token in the browser.",
+      "paths": [
+        ".vora/context.md",
+        "docs/security-context.md"
+      ]
+    },
+    "headers": {},
+    "status": 200
+  }
+}

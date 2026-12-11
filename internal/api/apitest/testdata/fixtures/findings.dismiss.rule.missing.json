@@ -1,7 +1,7 @@
 {
   "request": {
     "body": {
-      "reason": "Image tags are immutable in our ECR",
+      "reason": "Scripts under db/seeds only run against local databases",
       "reason_code": "false_positive",
       "rule": true
     },
@@ -35,7 +35,7 @@
         "full_name": "acme/api",
         "id": "RepApi7Kq2Xp"
       },
-      "status_reason": "Image tags are immutable in our ECR",
+      "status_reason": "Scripts under db/seeds only run against local databases",
       "severity": "high",
       "scope": null,
       "suggestion": "Escape the argument.",

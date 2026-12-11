@@ -25,7 +25,7 @@
       "resolved_count": 0,
       "retired_at": null,
       "retired_reason": null,
-      "statement": "Image tags are immutable in our ECR",
+      "statement": "Scripts under db/seeds only run against local databases",
       "status": "active",
       "supersedes_rule_id": null,
       "version": 1,

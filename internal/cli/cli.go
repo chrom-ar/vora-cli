@@ -67,7 +67,7 @@ func Run(ctx context.Context, args []string, env Env) int {
 	a := &app{env: withDefaults(env)}
 	root := newRootCmd(a)
 	root.SetArgs(args)
-	err := root.ExecuteContext(ctx)
+	err := a.whyRevoked(ctx, root.ExecuteContext(ctx))
 	if err != nil {
 		a.reportError(err)
 	}

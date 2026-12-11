@@ -11,6 +11,7 @@ import (
 var (
 	ErrUnauthorized = errors.New("not signed in, or the token was revoked")
 	ErrReadOnly     = errors.New("the token is read-only")
+	ErrTokenExpired = errors.New("the token has expired")
 	ErrForbidden    = errors.New("not allowed")
 	ErrNotFound     = errors.New("not found")
 	ErrNetwork      = errors.New("couldn't reach Vora")
@@ -41,6 +42,8 @@ func (e *Error) Is(target error) bool {
 		return e.Status == http.StatusUnauthorized
 	case ErrReadOnly:
 		return e.Code == "read_only"
+	case ErrTokenExpired:
+		return e.Code == "token_expired"
 	case ErrForbidden:
 		return e.Status == http.StatusForbidden
 	case ErrNotFound:

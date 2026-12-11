@@ -126,6 +126,8 @@ func (a *app) hint(err error) string {
 	switch {
 	case errors.As(err, &ns):
 		return "run: vora login (or set VORA_TOKEN)"
+	case errors.Is(err, api.ErrTokenExpired) && a.session != nil && a.session.fromEnv:
+		return "this VORA_TOKEN has expired: make a new one, or unset it and run: vora login"
 	case errors.Is(err, api.ErrUnauthorized), errors.Is(err, channel.ErrRevoked):
 		if a.session != nil && a.session.fromEnv {
 			return "this VORA_TOKEN was refused: check it, or unset it and run: vora login"
@@ -242,4 +244,23 @@ func safeAll(ss []string) []string {
 		safe[i] = render.Safe(s)
 	}
 	return safe
+}
+
+// whyRevoked is err, or Vora's token_expired when err is the live stream
+// closing for the token: the stream says only "unauthorized", so /me is
+// asked whether the token expired.
+func (a *app) whyRevoked(ctx context.Context, err error) error {
+	if !errors.Is(err, channel.ErrRevoked) || a.session == nil || a.session.token == "" {
+		return err
+	}
+	c, cerr := a.newClient(a.session.url, a.session.token, a.session.lang)
+	if cerr != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), revokeTimeout)
+	defer cancel()
+	if _, _, meErr := c.Me(ctx); errors.Is(meErr, api.ErrTokenExpired) {
+		return meErr
+	}
+	return err
 }

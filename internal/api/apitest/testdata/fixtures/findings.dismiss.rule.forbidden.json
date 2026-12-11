@@ -1,7 +1,7 @@
 {
   "request": {
     "body": {
-      "reason": "Image tags are immutable in our ECR",
+      "reason": "Scripts under db/seeds only run against local databases",
       "reason_code": "false_positive",
       "rule": true
     },

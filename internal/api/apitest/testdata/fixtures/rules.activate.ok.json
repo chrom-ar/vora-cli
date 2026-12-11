@@ -2,7 +2,7 @@
   "request": {
     "body": {},
     "method": "POST",
-    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa/activate",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-bbbb-4bbb-8bbb-bbbbbbbbbbbb/activate",
     "query": null
   },
   "response": {
@@ -12,22 +12,27 @@
       "excluded_in": [],
       "file_glob": null,
       "file_path": null,
-      "id": "5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "id": "5e1a2b3c-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       "inserted_at": "2026-12-05T12:00:00Z",
       "kind": "prose",
       "line_end": null,
       "line_start": null,
-      "proposed_by": "reviewer",
+      "preview": null,
+      "profile_id": null,
+      "proposed_by": "refinement",
       "reason": null,
-      "repository": null,
+      "repository": {
+        "full_name": "acme/api",
+        "id": "RepApi7Kq2Xp"
+      },
       "resolved_count": 0,
       "retired_at": null,
       "retired_reason": null,
-      "statement": "Image tags are immutable in our ECR",
+      "statement": "Migrations may point at staging when the image ships no migrations",
       "status": "active",
       "supersedes_rule_id": null,
       "version": 1,
-      "web_url": "http://vora.test/settings/rules"
+      "web_url": "http://vora.test/repositories/RepApi7Kq2Xp/settings"
     },
     "headers": {},
     "status": 200

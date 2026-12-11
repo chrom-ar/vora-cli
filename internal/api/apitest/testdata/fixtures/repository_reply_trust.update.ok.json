@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": {
+      "trusted": false
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/reply-trust",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "effective": false,
+      "trusted": false
+    },
+    "headers": {},
+    "status": 200
+  }
+}

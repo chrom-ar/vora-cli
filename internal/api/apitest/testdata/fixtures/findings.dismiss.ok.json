@@ -12,9 +12,11 @@
     "body": {
       "remediation_tests": [],
       "line_start": 12,
+      "condition": null,
       "line_end": 14,
       "category": "injection",
       "updated_at": "2026-12-05T12:00:00Z",
+      "profiles": [],
       "inserted_at": "2026-12-05T12:00:00Z",
       "fingerprint": null,
       "status_changed_at": "2026-12-05T12:00:00Z",
@@ -24,6 +26,7 @@
       "target_kind": "push",
       "file_path": "lib/app/shell.ex",
       "status": "dismissed",
+      "proposal": null,
       "last_seen_scan_id": null,
       "preventive_controls": [],
       "status_actor": {
@@ -34,6 +37,7 @@
         "full_name": "acme/api",
         "id": "RepApi7Kq2Xp"
       },
+      "condition_check": null,
       "status_reason": "Sanitized first",
       "severity": "high",
       "scope": null,
@@ -49,6 +53,7 @@
       "id": "3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1",
       "ref": "master",
       "title": "User input reaches a shell",
+      "condition_repositories": [],
       "pull_request": null
     },
     "headers": {},

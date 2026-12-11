@@ -35,6 +35,7 @@ type TokenInfo struct {
 	Access       string `json:"access"`
 	Agent        bool   `json:"agent"`
 	Organization string `json:"organization"`
+	ExpiresAt    string `json:"expires_at"` // Empty for a token that never expires.
 }
 
 // Organization is one of the person's organizations, with their role

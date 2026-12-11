@@ -48,6 +48,10 @@ agent; `vora login --agent` starts with that last toggle on. The token
 is kept in the system keychain, or in a file only you can read. For a
 local Vora, `--url http://localhost:4000`.
 
+A token from `vora login` lasts 90 days: `vora whoami` says when it
+ends, every command warns in its last week, and once it has expired vora
+says so (exit 3). Run `vora login` again for a new one.
+
 In CI and for agents, set `VORA_TOKEN` (make one in Vora's settings,
 under Personal tokens), and `VORA_URL` for a Vora other than
 app.vora.chrom.ar. A token made for an agent can't dismiss or accept a

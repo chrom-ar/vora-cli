@@ -1,0 +1,41 @@
+{
+  "request": {
+    "body": {
+      "name": "Quality",
+      "scope": [
+        {
+          "paths": [
+            "test/**"
+          ],
+          "repository": "acme/web"
+        }
+      ]
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profiles",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": null,
+      "id": "PrfQuality7Kq",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "members": [],
+      "name": "Quality",
+      "repositories": 1,
+      "scope": [
+        {
+          "paths": [
+            "test/**"
+          ],
+          "repository": "acme/web"
+        }
+      ],
+      "status_gate": null,
+      "updated_at": "2026-12-05T12:00:00Z",
+      "web_url": "http://vora.test/settings/profiles/PrfQuality7Kq"
+    },
+    "headers": {},
+    "status": 201
+  }
+}

@@ -9,9 +9,11 @@
     "body": {
       "remediation_tests": [],
       "line_start": 14,
+      "condition": null,
       "line_end": 14,
       "category": "credentials",
       "updated_at": "2026-12-05T12:00:00Z",
+      "profiles": [],
       "inserted_at": "2026-12-05T12:00:00Z",
       "fingerprint": null,
       "status_changed_at": "2026-12-05T12:00:00Z",
@@ -21,6 +23,7 @@
       "target_kind": "push",
       "file_path": "lib/auth.ex",
       "status": "open",
+      "proposal": null,
       "last_seen_scan_id": null,
       "preventive_controls": [],
       "status_actor": {
@@ -31,6 +34,7 @@
         "full_name": "acme/api",
         "id": "RepApi7Kq2Xp"
       },
+      "condition_check": null,
       "status_reason": null,
       "severity": "high",
       "scope": null,
@@ -46,6 +50,7 @@
       "id": "bf080ece-d648-451c-8efb-0cf6a305b16a",
       "ref": "master",
       "title": "Old key in a test",
+      "condition_repositories": [],
       "pull_request": null
     },
     "headers": {},

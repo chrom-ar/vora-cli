@@ -180,6 +180,9 @@ func (a *app) client() (*api.Client, *session, error) {
 	if s.token == "" {
 		return nil, nil, notSignedIn{s.url}
 	}
+	if !s.fromEnv {
+		a.warnExpiry(s.url)
+	}
 	c, err := a.newClient(s.url, s.token, s.lang)
 	return c, s, err
 }

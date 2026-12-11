@@ -1,0 +1,16 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/reply-trust",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "ignored_authors": [],
+      "trusted": false
+    },
+    "headers": {},
+    "status": 200
+  }
+}

@@ -43,14 +43,14 @@ func TestDismissWithRule(t *testing.T) {
 		"POST " + wsPath + "/findings/3f1c9a52/dismiss": {ok(body(t, "findings.dismiss.rule.ok")), ok(body(t, "findings.dismiss.rule.ok"))},
 	})
 	ctx := context.Background()
-	d, _, err := tr.DismissFinding(ctx, "3f1c9a52", "Image tags are immutable in our ECR", "false_positive", true)
+	d, _, err := tr.DismissFinding(ctx, "3f1c9a52", "Scripts under db/seeds only run against local databases", "false_positive", true)
 	if err != nil || d.Rule == nil || d.Rule.Kind != "exact_anchor" || d.Rule.FilePath != "lib/app/shell.ex" || d.Status != "dismissed" {
 		t.Fatalf("dismissed = %+v, %v", d, err)
 	}
 	if _, _, err := tr.DismissFinding(ctx, "3f1c9a52", "r", "duplicate", false); err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"reason":"Image tags are immutable in our ECR","reason_code":"false_positive","rule":true}`; f.calls[0].Body != want {
+	if want := `{"reason":"Scripts under db/seeds only run against local databases","reason_code":"false_positive","rule":true}`; f.calls[0].Body != want {
 		t.Errorf("body = %s", f.calls[0].Body)
 	}
 	if want := `{"reason":"r","reason_code":"duplicate"}`; f.calls[1].Body != want {
@@ -76,10 +76,10 @@ func TestRuleRoutes(t *testing.T) {
 		t.Fatalf("rules = %+v, %v", page, err)
 	}
 	r, raw, err := tr.Rule(ctx, id)
-	if err != nil || r.Statement != "Image tags are immutable in our ECR" || r.Repository != nil || raw == nil || r.Raw == nil {
+	if err != nil || r.Statement != "Scripts under db/seeds only run against local databases" || r.Repository != nil || raw == nil || r.Raw == nil {
 		t.Fatalf("rule = %+v, %v", r, err)
 	}
-	if r, _, err = tr.CreateRule(ctx, map[string]any{"kind": "file_glob", "file_glob": "infra/nonprod/**", "reason": "WAF logs are off in nonprod on purpose"}); err != nil || r.Kind != "file_glob" {
+	if r, _, err = tr.CreateRule(ctx, map[string]any{"kind": "file_glob", "file_glob": "db/seeds/**", "reason": "Throwaway passwords for local databases, never loaded in production"}); err != nil || r.Kind != "file_glob" {
 		t.Fatalf("create = %+v, %v", r, err)
 	}
 	if _, _, err = tr.UpdateRule(ctx, id, map[string]any{"category": nil}); err != nil {
@@ -102,7 +102,7 @@ func TestRuleRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	for i, want := range map[int]string{
-		2: `{"file_glob":"infra/nonprod/**","kind":"file_glob","reason":"WAF logs are off in nonprod on purpose"}`,
+		2: `{"file_glob":"db/seeds/**","kind":"file_glob","reason":"Throwaway passwords for local databases, never loaded in production"}`,
 		3: `{"category":null}`,
 		4: `{"reason":"No longer true"}`,
 		6: `{}`,
@@ -122,7 +122,7 @@ func TestRuleText(t *testing.T) {
 		want string
 	}{
 		{Rule{Kind: "prose", Statement: "Tags are immutable"}, "Tags are immutable"},
-		{Rule{Kind: "file_glob", FileGlob: "infra/nonprod/**", Reason: "WAF off"}, "infra/nonprod/**"},
+		{Rule{Kind: "file_glob", FileGlob: "db/seeds/**", Reason: "WAF off"}, "db/seeds/**"},
 		{Rule{Kind: "exact_anchor", FilePath: "src/app.ts", LineStart: &twelve, LineEnd: &fourteen, Category: "injection"}, "src/app.ts:12-14 (injection)"},
 		{Rule{Kind: "exact_anchor", FilePath: "src/app.ts", LineStart: &twelve, LineEnd: &twelve}, "src/app.ts:12"},
 	} {

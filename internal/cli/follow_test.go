@@ -31,6 +31,9 @@ type liveVora struct {
 	scanError string
 	findings  []string
 	revoked   bool
+	expired   bool // Every REST answer is 401 token_expired.
+
+	findingsReads int
 	// revokeAfter, when set, revokes the token once the scan has been
 	// read that many times.
 	revokeAfter int
@@ -65,6 +68,11 @@ func (v *liveVora) serveREST(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"error":{"code":"unauthorized","message":"The token was revoked."}}`)
 		return
 	}
+	if v.expired {
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = io.WriteString(w, `{"error":{"code":"token_expired","message":"This token has expired. Make a new one, or run vora login again."}}`)
+		return
+	}
 	if answers := v.queued[r.Method+" "+r.URL.Path]; len(answers) > 0 {
 		if v.reads == nil {
 			v.reads = map[string]int{}
@@ -95,6 +103,7 @@ func (v *liveVora) serveREST(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, v.fixed[min(v.fixedReads, len(v.fixed)-1)])
 		v.fixedReads++
 	case "/api/v1/orgs/acme/workspaces/produccion/findings":
+		v.findingsReads++
 		fmt.Fprintf(w, `{"data":[%s],"next_cursor":null}`, strings.Join(v.findings, ","))
 	default:
 		http.NotFound(w, r)
@@ -285,5 +294,43 @@ func TestEndLineSaysKeptApart(t *testing.T) {
 	s.Repository.FullName = "acme/tienda"
 	if got, want := endLine(s), "Scan 0f81d935 of acme/tienda on master (kept apart: commit:ffff) finished: scanned, 0 findings."; got != want {
 		t.Errorf("endLine = %q, want %q", got, want)
+	}
+}
+
+// A follow that outlives its token says it expired, not that it was
+// revoked: Vora's stream says only "unauthorized", so vora asks /me.
+func TestFollowTokenExpired(t *testing.T) {
+	v := newLiveVora(t, channeltest.Options{})
+	f := startFollow(t, v, instant, "--json")
+	joined(t, v)
+	filled(t, v)
+	v.mu.Lock()
+	v.expired = true
+	v.mu.Unlock()
+	pushRaw(t, v, "access_lost", `{"error":{"code":"unauthorized"}}`)
+	if code := f.exit(); code != ExitAuth {
+		t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
+	}
+	if !strings.Contains(f.stderr.String(), `"code":"token_expired"`) || !strings.Contains(f.stderr.String(), "This token has expired") {
+		t.Errorf("stderr = %q", f.stderr.String())
+	}
+}
+
+// filled waits until vora has read the scan's findings both times:
+// before joining the stream, and once joined.
+func filled(t *testing.T, v *liveVora) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		v.mu.Lock()
+		n := v.findingsReads
+		v.mu.Unlock()
+		if n >= 2 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("vora didn't read the findings")
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 }

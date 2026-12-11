@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": {
+      "context": "The /internal routes only answer the job scheduler, which runs in a private subnet.",
+      "inherit": false
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/context",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": "The /internal routes only answer the job scheduler, which runs in a private subnet.",
+      "inherit": false,
+      "last_used": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

@@ -15,6 +15,9 @@
       "fixed": [
         {
           "category": "auth",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -24,6 +27,7 @@
           "last_seen_scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
           "line_end": 14,
           "line_start": 14,
+          "proposal": null,
           "pull_request": null,
           "ref": "master",
           "repository": {
@@ -47,6 +51,9 @@
         },
         {
           "category": "other",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -56,6 +63,7 @@
           "last_seen_scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
           "line_end": 14,
           "line_start": 14,
+          "proposal": null,
           "pull_request": null,
           "ref": "master",
           "repository": {
@@ -81,6 +89,9 @@
       "new": [
         {
           "category": "credentials",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/app/fp-new.ex",
           "fingerprint": "fp-new",
           "first_seen_scan_id": null,
@@ -90,6 +101,7 @@
           "last_seen_scan_id": "b7a1c0de-4444-4444-8444-444444444444",
           "line_end": 14,
           "line_start": 14,
+          "proposal": null,
           "pull_request": null,
           "ref": "feat/export",
           "repository": {
@@ -116,6 +128,9 @@
         {
           "finding": {
             "category": "injection",
+            "condition": null,
+            "condition_check": null,
+            "condition_repositories": [],
             "file_path": "lib/app/shell.ex",
             "fingerprint": "fp-open",
             "first_seen_scan_id": null,
@@ -125,6 +140,7 @@
             "last_seen_scan_id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
             "line_end": 14,
             "line_start": 12,
+            "proposal": null,
             "pull_request": null,
             "ref": "master",
             "repository": {
@@ -148,6 +164,9 @@
           },
           "match": {
             "category": "credentials",
+            "condition": null,
+            "condition_check": null,
+            "condition_repositories": [],
             "file_path": "lib/app/fp-open.ex",
             "fingerprint": "fp-open",
             "first_seen_scan_id": null,
@@ -157,6 +176,7 @@
             "last_seen_scan_id": "b7a1c0de-4444-4444-8444-444444444444",
             "line_end": 14,
             "line_start": 14,
+            "proposal": null,
             "pull_request": null,
             "ref": "feat/export",
             "repository": {

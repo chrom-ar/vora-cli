@@ -1,0 +1,44 @@
+{
+  "request": {
+    "body": {
+      "kind": "prose",
+      "preview": true,
+      "statement": "Scripts under lib/app/shell.ex only run in the build image"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "activated_at": null,
+      "category": null,
+      "excluded_in": [],
+      "file_glob": null,
+      "file_path": null,
+      "id": "5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "kind": "prose",
+      "line_end": null,
+      "line_start": null,
+      "preview": {
+        "current": false,
+        "state": "running"
+      },
+      "profile_id": null,
+      "proposed_by": "reviewer",
+      "reason": null,
+      "repository": null,
+      "resolved_count": 0,
+      "retired_at": null,
+      "retired_reason": null,
+      "statement": "Scripts under lib/app/shell.ex only run in the build image",
+      "status": "proposed",
+      "supersedes_rule_id": null,
+      "version": 1,
+      "web_url": "http://vora.test/settings/rules"
+    },
+    "headers": {},
+    "status": 201
+  }
+}

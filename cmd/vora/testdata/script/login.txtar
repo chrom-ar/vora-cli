@@ -19,7 +19,7 @@ grep '"url": "http://127' config/vora/config.json
 env VORA_URL=
 exits 0 vora whoami
 stdout '^ana@acme\.example on http://127\.0\.0\.1:\d+$'
-stdout '^Token "laptop": write access$'
+stdout '^Token "laptop": write access, never expires$'
 stdout '^ORGANIZATION  NAME    ROLE$'
 stdout '^acme          Acme    member$'
 stdout '^globex        Globex  admin$'
@@ -65,7 +65,7 @@ stderr '^run: vora login \(or set VORA_TOKEN\)$'
 fake-vora me.narrowed
 env VORA_TOKEN=vorap_test_token_narrowed
 exits 0 vora whoami
-stdout '^Token "acme" from VORA_TOKEN: write access, only acme$'
+stdout '^Token "acme" from VORA_TOKEN: write access, only acme, expires 5 Dec 2026$'
 
 # logout with VORA_TOKEN set is a usage error, and calls nothing: the
 # fake Vora that answers it serves no /me and no revocation.

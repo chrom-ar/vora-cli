@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"time"
 
@@ -61,6 +62,7 @@ func newLoginCmd(a *app) *cobra.Command {
 			}
 			if err == nil {
 				cfg.URL = s.url
+				cfg.SetTokenExpiry(s.url, me.Token.ExpiresAt)
 				err = cfg.Save(a.configPath())
 			}
 			if err != nil {
@@ -78,7 +80,7 @@ func newLoginCmd(a *app) *cobra.Command {
 				}
 			}
 			a.out("Signed in to %s as %s (token %q, %s).", s.url, render.Safe(cmp.Or(me.User.Email, grant.User.Email)),
-				render.Safe(me.Token.Name), render.Safe(accessText(me.Token)))
+				render.Safe(me.Token.Name), render.Safe(accessText(me.Token)+a.expiryText(me.Token, false)))
 			if s.fromEnv {
 				a.warn("VORA_TOKEN is set, and it wins over the token just stored")
 			}
@@ -133,6 +135,39 @@ func accessText(t api.TokenInfo) string {
 	return text
 }
 
+// expiryText is ", expires 8 Mar 2027", or for a token with no end
+// ", never expires" when never is asked for, else nothing.
+func (a *app) expiryText(t api.TokenInfo, never bool) string {
+	switch {
+	case t.ExpiresAt != "":
+		return ", expires " + a.day(t.ExpiresAt)
+	case never:
+		return ", never expires"
+	}
+	return ""
+}
+
+func (a *app) day(iso string) string { return render.Time(iso, a.loc(), "2 Jan 2006") }
+
+// warnExpiry warns, in its last week, that the token vora login stored
+// for url is about to end.
+func (a *app) warnExpiry(url string) {
+	at, err := time.Parse(time.RFC3339Nano, a.cfg.TokenExpiresAt[url])
+	if err != nil {
+		return
+	}
+	left := at.Sub(a.env.Now())
+	if left <= 0 || left > 7*24*time.Hour {
+		return
+	}
+	days := int(math.Ceil(left.Hours() / 24))
+	when := fmt.Sprintf("in %d days", days)
+	if days == 1 {
+		when = "within a day"
+	}
+	a.warn("this token expires %s (%s): run vora login for a new one", when, a.day(at.Format(time.RFC3339Nano)))
+}
+
 // defaultText is acme, or acme/api.
 func defaultText(d auth.Default) string {
 	if d.Workspace == "" {
@@ -170,6 +205,12 @@ func newLogoutCmd(a *app) *cobra.Command {
 			if err := a.store.Delete(s.url); err != nil {
 				return err
 			}
+			if _, ok := a.cfg.TokenExpiresAt[s.url]; ok {
+				a.cfg.SetTokenExpiry(s.url, "")
+				if err := a.cfg.Save(a.configPath()); err != nil {
+					return err
+				}
+			}
 			a.out("Signed out of %s.", s.url)
 			return nil
 		},
@@ -203,7 +244,7 @@ func newWhoamiCmd(a *app) *cobra.Command {
 			if s.fromEnv {
 				from = " from VORA_TOKEN"
 			}
-			a.out("%s", render.Safe(fmt.Sprintf("Token \"%s\"%s: %s", me.Token.Name, from, accessText(me.Token))))
+			a.out("%s", render.Safe(fmt.Sprintf("Token \"%s\"%s: %s%s", me.Token.Name, from, accessText(me.Token), a.expiryText(me.Token, true))))
 			if d, ok := a.defaultFor(s.url); ok {
 				a.out("Default: %s", render.Safe(defaultText(d)))
 			}

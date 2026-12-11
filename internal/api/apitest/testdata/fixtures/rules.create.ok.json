@@ -1,9 +1,9 @@
 {
   "request": {
     "body": {
-      "file_glob": "infra/nonprod/**",
+      "file_glob": "db/seeds/**",
       "kind": "file_glob",
-      "reason": "WAF logs are off in nonprod on purpose"
+      "reason": "Throwaway passwords for local databases, never loaded in production"
     },
     "method": "POST",
     "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
@@ -14,15 +14,17 @@
       "activated_at": "2026-12-05T12:00:00Z",
       "category": null,
       "excluded_in": [],
-      "file_glob": "infra/nonprod/**",
+      "file_glob": "db/seeds/**",
       "file_path": null,
       "id": "5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc",
       "inserted_at": "2026-12-05T12:00:00Z",
       "kind": "file_glob",
       "line_end": null,
       "line_start": null,
+      "preview": null,
+      "profile_id": null,
       "proposed_by": "reviewer",
-      "reason": "WAF logs are off in nonprod on purpose",
+      "reason": "Throwaway passwords for local databases, never loaded in production",
       "repository": null,
       "resolved_count": 0,
       "retired_at": null,

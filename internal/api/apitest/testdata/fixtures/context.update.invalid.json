@@ -1,0 +1,27 @@
+{
+  "request": {
+    "body": {
+      "paths": [
+        "../secrets.md"
+      ]
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/context",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "paths": [
+            "must be relative paths inside the repository"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

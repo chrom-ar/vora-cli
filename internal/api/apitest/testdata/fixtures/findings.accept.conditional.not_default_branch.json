@@ -1,0 +1,21 @@
+{
+  "request": {
+    "body": {
+      "condition": "Only while the worker image is built without the fixtures/ folder",
+      "reason": "Reviewed with the platform team"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/c238366c-b596-4e73-9e72-f712d017d107/accept",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "not_default_branch",
+        "message": "Only a finding on the default branch can be accepted under a condition."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

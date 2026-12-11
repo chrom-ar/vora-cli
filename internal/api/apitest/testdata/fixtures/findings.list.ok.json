@@ -10,6 +10,9 @@
       "data": [
         {
           "category": "other",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -19,6 +22,7 @@
           "last_seen_scan_id": null,
           "line_end": 14,
           "line_start": 14,
+          "proposal": null,
           "pull_request": null,
           "ref": "master",
           "repository": {
@@ -42,6 +46,9 @@
         },
         {
           "category": "auth",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -51,6 +58,7 @@
           "last_seen_scan_id": null,
           "line_end": 14,
           "line_start": 14,
+          "proposal": null,
           "pull_request": null,
           "ref": "master",
           "repository": {
@@ -74,6 +82,9 @@
         },
         {
           "category": "credentials",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -83,6 +94,7 @@
           "last_seen_scan_id": null,
           "line_end": 14,
           "line_start": 14,
+          "proposal": null,
           "pull_request": null,
           "ref": "master",
           "repository": {
@@ -106,6 +118,9 @@
         },
         {
           "category": "injection",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
           "file_path": "lib/app/shell.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -115,6 +130,7 @@
           "last_seen_scan_id": null,
           "line_end": 14,
           "line_start": 12,
+          "proposal": null,
           "pull_request": null,
           "ref": "master",
           "repository": {

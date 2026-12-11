@@ -72,7 +72,7 @@ stderr 'url: Use an https://'
 exits 2 vora webhooks edit $W
 stderr 'edit needs at least one of --name, --url, --events'
 fake-vora webhooks.update.ok
-exits 0 vora webhooks edit $W --name Agent
+exits 0 vora webhooks edit $W --name 'Triage agent (staging)' --events scan.finished,scan.failed
 stdout '^Webhook 7f0b1c2d changed\.$'
 
 fake-vora webhooks.rotate.ok
@@ -83,7 +83,7 @@ stdout '^Secret +5{64}$'
 # Test: only a 2xx is delivered.
 fake-vora webhooks.show.ok webhooks.test.ok
 exits 0 vora webhooks test $W
-stdout '^Delivered to https://agent\.example\.com/vora \(200\)\.$'
+stdout '^Delivered to https://agent\.example\.com/vora \(204\)\.$'
 fake-vora webhooks.show.ok webhooks.test.refused
 exits 1 vora webhooks test $W
 stdout '^Not delivered: https://agent\.example\.com/vora answered 500\.$'

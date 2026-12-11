@@ -1,8 +1,8 @@
 {
   "request": {
     "body": {
-      "repository_id": "RepApi7Kq2Xp",
-      "reason": "Mutable tags here"
+      "reason": "This repository seeds a shared staging database",
+      "repository_id": "RepApi7Kq2Xp"
     },
     "method": "POST",
     "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa/exclude",
@@ -14,8 +14,8 @@
       "category": null,
       "excluded_in": [
         {
-          "id": "RepApi7Kq2Xp",
-          "full_name": "acme/api"
+          "full_name": "acme/api",
+          "id": "RepApi7Kq2Xp"
         }
       ],
       "file_glob": null,
@@ -25,13 +25,15 @@
       "kind": "prose",
       "line_end": null,
       "line_start": null,
+      "preview": null,
+      "profile_id": null,
       "proposed_by": "reviewer",
       "reason": null,
       "repository": null,
       "resolved_count": 0,
       "retired_at": null,
       "retired_reason": null,
-      "statement": "Image tags are immutable in our ECR",
+      "statement": "Scripts under db/seeds only run against local databases",
       "status": "active",
       "supersedes_rule_id": null,
       "version": 1,

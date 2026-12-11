@@ -1,0 +1,15 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/links",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "linked": []
+    },
+    "headers": {},
+    "status": 200
+  }
+}

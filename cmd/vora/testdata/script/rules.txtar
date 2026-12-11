@@ -7,7 +7,7 @@ env R=5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 fake-vora rules.list.ok
 exits 0 vora rules list
 stdout '^RULE +KIND +STATUS +WHERE +RESOLVED +RULE TEXT$'
-stdout '^5e1a2b3c +prose +active +workspace +0 +Image tags are immutable in our ECR$'
+stdout '^5e1a2b3c +prose +active +workspace +0 +Scripts under db/seeds only run against local databases$'
 exits 0 vora rules list --json
 stdout '"next_cursor": null'
 
@@ -22,11 +22,11 @@ exits 2 vora rules show nope
 
 fake-vora rules.show.ok
 exits 0 vora rules show $R
-stdout '^Rule 5e1a2b3c: Image tags are immutable in our ECR$'
+stdout '^Rule 5e1a2b3c: Scripts under db/seeds only run against local databases$'
 stdout '^Kind +prose$'
 stdout '^Status +active$'
 stdout '^Where +workspace$'
-stdout '^Statement +Image tags are immutable in our ECR$'
+stdout '^Statement +Scripts under db/seeds only run against local databases$'
 stdout '^URL +http://127\.0\.0\.1:\d+/settings/rules$'
 exits 0 vora rules show $R --json
 stdout '"kind": "prose"'
@@ -43,10 +43,10 @@ stderr '^error: rules needs an action: activate, create, edit, exclude, include,
 
 # Write one: the kind comes first.
 fake-vora rules.create.ok
-exits 0 vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose'
-stdout '^Rule 5e1a2b3c created: infra/nonprod/\*\*$'
+exits 0 vora rules create file-glob 'db/seeds/**' --reason 'Throwaway passwords for local databases, never loaded in production'
+stdout '^Rule 5e1a2b3c created: db/seeds/\*\*$'
 stdout '^URL +http://127\.0\.0\.1:\d+/'
-exits 0 vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose' --json
+exits 0 vora rules create file-glob 'db/seeds/**' --reason 'Throwaway passwords for local databases, never loaded in production' --json
 stdout '"kind": "file_glob"'
 fake-vora repositories.search_api rules.create.anchor
 exits 0 vora rules create anchor src/app.ts:12-14 --category injection --repo acme/api
@@ -55,7 +55,7 @@ fake-vora rules.create.invalid
 exits 1 vora rules create file-glob 'x/**'
 stderr '  reason: can''t be blank'
 fake-vora rules.create.forbidden
-exits 1 vora rules create file-glob 'infra/nonprod/**' --reason 'WAF logs are off in nonprod on purpose'
+exits 1 vora rules create file-glob 'db/seeds/**' --reason 'Throwaway passwords for local databases, never loaded in production'
 stderr 'to let you write rules'
 exits 2 vora rules create anchor src/app.ts
 stderr 'path:line'
@@ -86,7 +86,7 @@ exits 1 vora rules retire $R --reason 'Again'
 stderr 'This rule is retired'
 
 fake-vora rules.activate.ok
-exits 0 vora rules activate $R
+exits 0 vora rules activate 5e1a2b3c-bbbb-4bbb-8bbb-bbbbbbbbbbbb
 stdout '^Rule 5e1a2b3c is active\.$'
 fake-vora rules.activate.not_proposed
 exits 1 vora rules activate $R
@@ -94,7 +94,7 @@ stderr 'Only a proposed rule'
 
 # Switch a workspace rule off, and on, in one repository.
 fake-vora repositories.search_api rules.exclude.ok
-exits 0 vora rules exclude $R --repo acme/api --reason 'Mutable tags here'
+exits 0 vora rules exclude $R --repo acme/api --reason 'This repository seeds a shared staging database'
 stdout '^Rule 5e1a2b3c switched off in acme/api\.$'
 fake-vora repositories.search_api rules.include.ok
 exits 0 vora rules include $R --repo acme/api
@@ -106,7 +106,7 @@ stderr 'exclude needs --repo'
 
 # A repository by its id is still named by its full name.
 fake-vora rules.exclude.ok
-exits 0 vora rules exclude $R --repo RepApi7Kq2Xp --reason 'Mutable tags here'
+exits 0 vora rules exclude $R --repo RepApi7Kq2Xp --reason 'This repository seeds a shared staging database'
 stdout '^Rule 5e1a2b3c switched off in acme/api\.$'
 
 # Not allowed to read repositories says that, not "write rules".

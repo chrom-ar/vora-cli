@@ -2,6 +2,14 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- Tokens from `vora login` now last 90 days. `vora login` and
+  `vora whoami` say when the token expires (or that it never does),
+  every command warns in its last week, and an expired token says it
+  expired (exit 3, code `token_expired`), also when it ends during
+  `scans follow`.
+
 ## 0.4.0
 
 - `vora webhooks`: list, events, show, create, edit, rotate, test,
