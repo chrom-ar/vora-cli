@@ -1,0 +1,43 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/context",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": "The /internal routes only answer the job scheduler, which runs in a private subnet.",
+      "inherit": true,
+      "last_used": {
+        "applied": true,
+        "dismissed": 2,
+        "layers": [
+          {
+            "source": "workspace",
+            "fingerprint": "a1b2c3d4e5f6a7b8",
+            "truncated": false
+          },
+          {
+            "source": "file",
+            "path": ".vora/context.md",
+            "commit": "0123456789abcdef",
+            "truncated": true
+          },
+          {
+            "source": "file",
+            "error": "unavailable",
+            "truncated": false
+          },
+          {
+            "source": "repository",
+            "fingerprint": "f0e1d2c3b4a59687",
+            "truncated": false
+          }
+        ]
+      }
+    },
+    "headers": {},
+    "status": 200
+  }
+}

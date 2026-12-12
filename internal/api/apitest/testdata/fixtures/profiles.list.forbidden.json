@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profiles",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Your role doesn't allow that."
+      }
+    },
+    "headers": {},
+    "status": 403
+  }
+}

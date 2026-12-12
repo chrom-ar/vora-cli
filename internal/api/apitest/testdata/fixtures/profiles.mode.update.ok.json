@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": {
+      "mode": "any"
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profile-mode",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "mode": "any"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

@@ -1,0 +1,38 @@
+# Replies in a merge request's thread: what Vora proposes from them.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env F=3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+
+fake-vora findings.show.proposal
+exits 0 vora findings show $F
+stdout '^Proposal +dismiss \(false_positive\) by @reviewer, .*: False positive: the value is escaped'
+stdout '^ +vora findings apply 3f1c9a52 or vora findings ignore 3f1c9a52$'
+! stdout '\x1b'
+
+fake-vora findings.list.proposal
+exits 0 vora findings list
+stdout '^ef4100fb +\S+ +open\* '
+stdout '^\* a reply waits for you: vora findings show <id>$'
+
+fake-vora findings.replies.ok
+exits 0 vora findings replies $F
+stdout '^REPLY +WHEN +BY +DECISION +STATE +TEXT$'
+stdout '^6c2d3e4f +.* +@reviewer +dismiss +pending +False positive'
+exits 0 vora findings replies $F --json
+stdout '"state": "pending"'
+fake-vora findings.replies.hostile
+exits 0 vora findings replies $F
+! stdout '\x1b'
+! stdout '\x07'
+stdout ' superseded +-$'
+
+fake-vora findings.show.proposal findings.proposal.apply.ok
+exits 0 vora findings apply $F
+stdout '^3f1c9a52 is dismissed \(false_positive\), as @reviewer replied\.$'
+fake-vora findings.show.proposal findings.proposal.ignore.ok
+exits 0 vora findings ignore $F
+stdout '^3f1c9a52: @reviewer''s reply ignored\.$'
+fake-vora findings.show.ok findings.proposal.apply.no_proposal
+exits 1 vora findings apply $F
+stderr 'Nothing is proposed for this finding\.'

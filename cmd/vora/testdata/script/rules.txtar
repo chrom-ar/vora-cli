@@ -27,7 +27,7 @@ stdout '^Kind +prose$'
 stdout '^Status +active$'
 stdout '^Where +workspace$'
 stdout '^Statement +Scripts under db/seeds only run against local databases$'
-stdout '^URL +http://127\.0\.0\.1:\d+/settings/rules$'
+stdout '^URL +http://127\.0\.0\.1:\d+/settings/rules/[0-9a-f-]{36}$'
 exits 0 vora rules show $R --json
 stdout '"kind": "prose"'
 
@@ -39,7 +39,7 @@ exits 0 vora rules list
 
 # vora rules alone lists its actions.
 exits 2 vora rules
-stderr '^error: rules needs an action: activate, create, edit, exclude, include, list, retire, show$'
+stderr '^error: rules needs an action: activate, create, edit, exclude, include, list, preview, retire, show$'
 
 # Write one: the kind comes first.
 fake-vora rules.create.ok
@@ -129,3 +129,32 @@ exits 2 vora rules edit $R --anchor src/app.ts:3
 stderr 'unknown flag: --anchor'
 exec vora rules edit --help
 stdout 'An anchor rule''s place can''t change: retire it and create a new one\.'
+
+# Previews: try a rule on the open findings before it resolves any.
+env P=5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc
+fake-vora rules.create.preview
+exits 0 vora rules create prose 'Scripts under lib/app/shell.ex only run in the build image' --preview
+stdout '^Rule 5e1a2b3c proposed; its preview is running: vora rules preview 5e1a2b3c --wait$'
+fake-vora rules.preview.ok
+exits 0 vora rules preview $P
+stdout '^Preview of rule 5e1a2b3c: would resolve 1, nearly covers 0 \(4 judged, 0 private skipped\)\.$'
+exits 0 vora rules preview $P --json
+stdout '"resolves": 1'
+fake-vora rules.preview.running
+exits 0 vora rules preview $P
+stdout '^Preview of rule 5e1a2b3c: running \(2 judged so far\)\.$'
+fake-vora rules.preview.earlier
+exits 0 vora rules preview $P
+stdout ', for an earlier wording; a new run is going\.$'
+fake-vora rules.preview.failed
+exits 1 vora rules preview $P
+stderr 'the preview failed'
+fake-vora rules.preview.findings.ok
+exits 0 vora rules preview $P --findings resolves
+stdout '^ID +SEVERITY +STATUS'
+stdout '^3f1c9a52 '
+exits 2 vora rules preview $P --findings sideways
+stderr 'unknown findings "sideways": use resolves or near-misses'
+fake-vora rules.show.preview
+exits 0 vora rules show 5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+stdout '^Preview +done$'

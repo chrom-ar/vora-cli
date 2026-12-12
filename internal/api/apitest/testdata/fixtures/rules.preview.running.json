@@ -1,0 +1,21 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules/5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc/preview",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "current": true,
+      "evaluated": 2,
+      "finished_at": null,
+      "near_misses": 0,
+      "private_skipped": 0,
+      "resolves": 0,
+      "state": "running"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

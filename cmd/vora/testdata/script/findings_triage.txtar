@@ -58,3 +58,26 @@ fake-vora findings.dismiss.rule.missing
 exits 1 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Scripts under db/seeds only run against local databases' --reason-code false_positive --rule
 stdout '^3f1c9a52 is dismissed \(false_positive\)\.$'
 stderr '^error: the finding is dismissed, but Vora wrote no rule: this Vora may not write rules on dismiss yet\. Run vora rules create$'
+
+# Accept under a condition, checked on other repositories too.
+fake-vora findings.accept.conditional.ok
+exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Reviewed with the platform team' --condition 'Only while the worker image is built without the fixtures/ folder'
+stdout '^3f1c9a52 is accepted while: Only while the worker image is built without the fixtures/ folder$'
+fake-vora repositories.search_api findings.accept.conditional.repos
+exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Reviewed with the platform team' --condition 'Only while the worker image is built without the fixtures/ folder' --repo acme/api
+fake-vora findings.accept.conditional.not_default_branch
+exits 1 vora findings accept c238366c-b596-4e73-9e72-f712d017d107 --reason 'Reviewed with the platform team' --condition 'Only while the worker image is built without the fixtures/ folder'
+stderr 'Only a finding on the default branch can be accepted under a condition\.'
+exits 2 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'x' --repo acme/infra
+stderr '--repo goes with --condition'
+
+fake-vora findings.show.condition
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^Condition +Only while the worker image is built without the fixtures/ folder$'
+stdout '^Checked on +acme/api, acme/infra$'
+stdout '^Last check +broken, '
+! stdout '\x1b'
+
+exec vora findings list --help
+stdout 'conditional'
+stdout 'needs_verification'

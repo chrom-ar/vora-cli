@@ -1,0 +1,29 @@
+{
+  "request": {
+    "body": {
+      "members": [
+        {
+          "email": "nobody@acme.example"
+        }
+      ]
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profiles/PrfDevOps7Kq2/members",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "members": [
+            "No one in this workspace has that email."
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

@@ -1,0 +1,60 @@
+# vora context: what the reviewers are told before they read the code.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora context.show.ok
+exits 0 vora context show
+stdout '^Context$'
+stdout '^Every public endpoint sits behind our API gateway, which checks the session token\.$'
+stdout '^Files$'
+stdout '^  \.vora/context\.md$'
+exits 0 vora context show --json
+stdout '"paths": \['
+fake-vora context.show.hostile
+exits 0 vora context show
+! stdout '\x1b'
+! stdout '\x07'
+stdout '^line two'
+
+fake-vora repositories.search_api repository_context.show.ok
+exits 0 vora context show --repo acme/api
+stdout '^Context for acme/api$'
+stdout '^The /internal routes only answer the job scheduler'
+stdout '^Inherits the workspace''s: yes$'
+stdout '^Last scan: none yet$'
+fake-vora repositories.search_api repository_context.show.layers
+exits 0 vora context show --repo acme/api
+stdout '^Last scan: applied, 2 findings dismissed$'
+stdout '^  file +\.vora/context\.md +01234567 +truncated$'
+stdout '^  file +unavailable$'
+stdout '^  workspace +a1b2c3d4$'
+
+fake-vora context.update.ok
+exits 0 vora context edit --text 'Card numbers never reach our servers: the payment provider replaces them with a token in the browser.' --paths .vora/context.md,docs/security-context.md
+stdout '^Context changed\.$'
+fake-vora context.update.invalid
+exits 1 vora context edit --paths ../secrets.md
+stderr 'paths: must be relative paths inside the repository'
+
+fake-vora repositories.search_api repository_context.update.ok
+exits 0 vora context edit --repo acme/api --file ctx.txt --no-inherit
+stdout '^Context changed for acme/api\.$'
+
+exits 2 vora context edit
+stderr 'edit needs at least one of --text, --file, --clear, --paths, --inherit, --no-inherit'
+exits 2 vora context edit --text x --clear
+stderr 'one of --text, --file and --clear'
+exits 2 vora context edit --text '  '
+stderr 'the text is empty: use --clear to remove it'
+exits 2 vora context edit --repo acme/api --paths a.md
+stderr '--paths is the workspace''s'
+exits 2 vora context edit --inherit
+stderr '--inherit and --no-inherit go with --repo'
+stdin empty.txt
+exits 2 vora context edit --file -
+stderr 'the text is empty: use --clear to remove it'
+
+-- ctx.txt --
+The /internal routes only answer the job scheduler, which runs in a private subnet.
+-- empty.txt --

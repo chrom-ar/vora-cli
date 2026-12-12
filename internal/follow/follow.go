@@ -48,7 +48,12 @@ func (e *NeverOpenedError) Is(target error) bool { return target == ErrNeverOpen
 func (e *NeverOpenedError) Unwrap() error { return e.Err }
 
 // AccessLostError is Vora ending the stream for lost access.
-type AccessLostError struct{ Code string }
+type AccessLostError struct {
+	Code string
+	// Subject is what is followed, as Vora's messages name it: "scan"
+	// when empty.
+	Subject string
+}
 
 func (e *AccessLostError) Error() string {
 	switch e.Code {
@@ -57,7 +62,7 @@ func (e *AccessLostError) Error() string {
 	case "forbidden":
 		return "Vora closed the stream: this token may no longer read this workspace"
 	}
-	return "Vora closed the stream: the scan is out of this token's reach"
+	return "Vora closed the stream: the " + cmp.Or(e.Subject, "scan") + " is out of this token's reach"
 }
 
 // Is matches channel.ErrRevoked for unauthorized, api.ErrForbidden for

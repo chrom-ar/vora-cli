@@ -64,7 +64,7 @@ func (a *app) repository(ctx context.Context, tr *api.Tenant, nameOrID string) (
 	case 1:
 		return &found[0], nil
 	case 0:
-		return nil, fmt.Errorf("no repository named %q in this workspace: run vora repos list", nameOrID)
+		return nil, notFoundError{fmt.Errorf("no repository named %q in this workspace: run vora repos list", nameOrID)}
 	}
 	ids := make([]string, 0, len(found))
 	for _, r := range found {

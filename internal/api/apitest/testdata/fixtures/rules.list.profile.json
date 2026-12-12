@@ -1,0 +1,51 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/rules",
+    "query": [
+      [
+        "profile_id",
+        "PrfDevOps7Kq2"
+      ],
+      [
+        "scope",
+        "profile"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "activated_at": "2026-12-05T12:00:00Z",
+          "category": null,
+          "excluded_in": [],
+          "file_glob": null,
+          "file_path": null,
+          "id": "5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "kind": "prose",
+          "line_end": null,
+          "line_start": null,
+          "preview": null,
+          "profile_id": "PrfDevOps7Kq2",
+          "proposed_by": "reviewer",
+          "reason": null,
+          "repository": null,
+          "resolved_count": 0,
+          "retired_at": null,
+          "retired_reason": null,
+          "statement": "Scripts under db/seeds only run against local databases",
+          "status": "active",
+          "supersedes_rule_id": null,
+          "version": 1,
+          "web_url": "http://vora.test/settings/rules/5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

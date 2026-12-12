@@ -9,6 +9,20 @@ What changed in each release of `vora`, for the people who use it.
   every command warns in its last week, and an expired token says it
   expired (exit 3, code `token_expired`), also when it ends during
   `scans follow`.
+- `vora profiles`: list, show, create, edit, delete, members (add,
+  remove or set people by email) and mode. `findings list --profile`,
+  `rules list --profile` and `rules create --profile`; `findings show`
+  names a finding's profiles.
+- Rule previews: `rules create … --preview` and `rules preview`, with
+  `--wait` to follow it live and `--findings resolves|near-misses`.
+- Replies in merge request threads: `findings show` prints the decision
+  waiting for you, `findings list` marks it, and `findings replies`,
+  `findings apply` and `findings ignore` act on it.
+- `vora context show` and `edit`, for the workspace or one repository.
+- `findings accept --condition` (and `--repo`): accept a risk only while
+  a condition holds; `findings show` prints Vora's last check of it.
+  `findings list --status` takes `conditional`, `needs_verification` and
+  `unresolved`.
 
 ## 0.4.0
 

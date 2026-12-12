@@ -19,7 +19,10 @@
       "inserted_at": "2026-12-05T12:00:00Z",
       "members": [
         {
+          "email": "luis@acme.example",
+          "last_name": "Perez",
           "lead": true,
+          "name": "Luis",
           "user_id": "UsrLuis7Kq2X"
         }
       ],

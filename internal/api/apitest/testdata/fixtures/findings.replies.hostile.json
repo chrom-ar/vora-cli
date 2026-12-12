@@ -1,0 +1,34 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/replies",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "author_login": "reviewer",
+          "decision": "dismiss",
+          "id": "6c2d3e4f-9999-4999-8999-999999999999",
+          "posted_at": "2026-12-05T12:00:00Z",
+          "reason_code": "false_positive",
+          "state": "pending",
+          "text": "Not a bug\u001b[2J\u0007, see the builder."
+        },
+        {
+          "author_login": "reviewer",
+          "decision": "dismiss",
+          "id": "6c2d3e4f-8888-4888-8888-888888888888",
+          "posted_at": "2026-12-05T12:00:00Z",
+          "reason_code": "false_positive",
+          "state": "superseded",
+          "text": null
+        }
+      ]
+    },
+    "headers": {},
+    "status": 200
+  }
+}

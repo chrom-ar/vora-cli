@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,7 +20,7 @@ import (
 // severities is strictest first.
 var severities = []string{"high", "medium", "low", "info"}
 
-var findingStatuses = []string{"open", "acknowledged", "dismissed", "fixed", "likely_fixed", "actionable"}
+var findingStatuses = []string{"open", "acknowledged", "conditional", "needs_verification", "dismissed", "fixed", "likely_fixed", "actionable", "unresolved"}
 
 var findingCategories = []string{"credentials", "weak_crypto", "injection", "auth", "logic", "agent_manipulation", "other"}
 
@@ -65,12 +66,12 @@ func findingsStatus(s string) (api.Query, error) {
 
 func newFindingsCmd(a *app) *cobra.Command {
 	return group("findings", "What Vora found", "  vora findings list\n  vora findings show <id>\n  vora findings dismiss <id> --reason … --reason-code …",
-		newFindingsListCmd(a), newFindingsShowCmd(a), newFindingsDismissCmd(a), newFindingsAcceptCmd(a), newFindingsReopenCmd(a), newFindingsResolveCmd(a), newFindingsFixedCmd(a), newFindingsProofCmd(a), newFindingsProveCmd(a))
+		newFindingsListCmd(a), newFindingsShowCmd(a), newFindingsDismissCmd(a), newFindingsAcceptCmd(a), newFindingsReopenCmd(a), newFindingsResolveCmd(a), newFindingsRepliesCmd(a), newFindingsApplyCmd(a), newFindingsIgnoreCmd(a), newFindingsFixedCmd(a), newFindingsProofCmd(a), newFindingsProveCmd(a))
 }
 
 func newFindingsListCmd(a *app) *cobra.Command {
 	var l listFlags
-	var status, severity, category, repo, scan, scope, q, updatedSince, since, until, fingerprint string
+	var status, severity, category, repo, scan, scope, q, updatedSince, since, until, fingerprint, profile string
 	var pullRequest int
 	c := &cobra.Command{
 		Use:   "list",
@@ -127,6 +128,15 @@ func newFindingsListCmd(a *app) *cobra.Command {
 				}
 				query["repository_id"] = []string{r.ID}
 			}
+			if profile != "" {
+				a.forbidden = "read profiles"
+				p, err := a.profileID(ctx, tr, profile)
+				if err != nil {
+					return err
+				}
+				a.forbidden = "read findings"
+				query["profile_id"] = []string{p.ID}
+			}
 			if scan != "" {
 				id, err := a.scanRef(scan)
 				if err != nil {
@@ -141,7 +151,7 @@ func newFindingsListCmd(a *app) *cobra.Command {
 		},
 	}
 	l.add(c)
-	c.Flags().StringVar(&status, "status", "open", "open (the default), acknowledged, dismissed, fixed, likely_fixed, actionable or all")
+	c.Flags().StringVar(&status, "status", "open", "open (the default), acknowledged, conditional, needs_verification, dismissed, fixed, likely_fixed, actionable (open, acknowledged, needs_verification), unresolved (those and conditional) or all")
 	c.Flags().StringVar(&severity, "severity", "", "high, medium, low or info: that level and those above; a comma list is exactly those")
 	c.Flags().StringVar(&category, "category", "", "only this category: credentials, weak_crypto, injection, auth, logic, agent_manipulation or other")
 	c.Flags().StringVar(&repo, "repo", "", "only one repository's, by its full name or id")
@@ -152,6 +162,7 @@ func newFindingsListCmd(a *app) *cobra.Command {
 	c.Flags().StringVar(&since, "since", "", "only those found since then: a date, an RFC 3339 time or a duration back (24h, 7d)")
 	c.Flags().StringVar(&until, "until", "", "only those found before then: a date, an RFC 3339 time or a duration back (24h, 7d)")
 	c.Flags().IntVar(&pullRequest, "pull-request", 0, "only one pull request's, by its number; needs --repo")
+	c.Flags().StringVar(&profile, "profile", "", "only one profile's, by its name or id (it needs leave to read profiles)")
 	c.Flags().StringVar(&fingerprint, "fingerprint", "", "only those with this fingerprint: the same problem across branches")
 	return c
 }
@@ -170,10 +181,20 @@ func noFindings(status string) string {
 // severity, status, repository, place in the code and title.
 func findingTable(fs []api.Finding) string {
 	rows := make([][]string, 0, len(fs))
+	waiting := false
 	for _, f := range fs {
-		rows = append(rows, []string{shortID(f.ID), f.Severity, f.Status, f.Repository.FullName, where(f), render.Clip(f.Title, 80)})
+		status := f.Status
+		if f.Proposal != nil {
+			status += "*"
+			waiting = true
+		}
+		rows = append(rows, []string{shortID(f.ID), f.Severity, status, f.Repository.FullName, where(f), render.Clip(f.Title, 80)})
 	}
-	return render.Table([]string{"ID", "SEVERITY", "STATUS", "REPOSITORY", "LOCATION", "TITLE"}, rows)
+	table := render.Table([]string{"ID", "SEVERITY", "STATUS", "REPOSITORY", "LOCATION", "TITLE"}, rows)
+	if waiting {
+		table += "\n* a reply waits for you: vora findings show <id>"
+	}
+	return table
 }
 
 // where is a finding's place in a table: its path and first line, if
@@ -220,6 +241,10 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 				repository += " on " + api.Branch(f.Ref)
 			}
 			var changedBy, pr string
+			names := make([]string, 0, len(f.Profiles))
+			for _, p := range f.Profiles {
+				names = append(names, p.Name)
+			}
 			if f.StatusActor != nil {
 				changedBy = f.StatusActor.Name
 			}
@@ -228,7 +253,7 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 			}
 			for _, line := range [][2]string{
 				{"Severity", f.Severity}, {"Status", status}, {"Changed by", changedBy}, {"Category", f.Category}, {"CWE", f.CWE},
-				{"Repository", repository}, {"Pull request", pr}, {"Location", f.Location()}, {"Fingerprint", f.Fingerprint},
+				{"Repository", repository}, {"Profiles", strings.Join(names, ", ")}, {"Pull request", pr}, {"Location", f.Location()}, {"Fingerprint", f.Fingerprint},
 				{"Found", render.Time(f.InsertedAt, a.loc(), "2 Jan 2006 15:04")},
 				{"Updated", render.Time(f.UpdatedAt, a.loc(), "2 Jan 2006 15:04")}, {"URL", f.WebURL},
 			} {
@@ -236,6 +261,8 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 					a.out("%-12s %s", line[0], render.Safe(line[1]))
 				}
 			}
+			a.conditionLines(f)
+			a.proposalLines(f)
 			explanation, suggestion, tests, controls, evidence := f.Prose()
 			a.textSection("EXPLANATION", explanation)
 			a.textSection("SUGGESTION", suggestion)
@@ -345,22 +372,46 @@ func newFindingsResolveCmd(a *app) *cobra.Command {
 }
 
 func newFindingsAcceptCmd(a *app) *cobra.Command {
-	var reason string
+	var reason, condition string
+	var repos []string
 	c := &cobra.Command{
-		Use:     "accept <id|url>",
-		Short:   "Accept a finding's risk, with a reason",
-		Example: "  vora findings accept 3f1c9a52 --reason 'Known and scheduled'",
-		Args:    oneArg,
+		Use:   "accept <id|url>",
+		Short: "Accept a finding's risk, with a reason; or only while a condition holds",
+		Long: "Accepts a finding's risk. With --condition, only while the condition holds:\n" +
+			"Vora checks it on every scan of the default branch (and of the --repo\n" +
+			"repositories) and moves the finding to needs_verification when it breaks.",
+		Example: "  vora findings accept 3f1c9a52 --reason 'Known and scheduled'\n" +
+			"  vora findings accept 3f1c9a52 --reason 'Reviewed with the platform team' \\\n" +
+			"    --condition 'Only while the worker image is built without fixtures/' --repo acme/infra",
+		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if reason == "" {
 				return usageError{errors.New("accept needs --reason")}
 			}
+			if len(repos) > 0 && condition == "" {
+				return usageError{errors.New("--repo goes with --condition: the repositories the condition is checked on")}
+			}
 			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
-				return tr.AcceptFinding(ctx, id, reason)
-			}, func(*api.Finding) string { return "acknowledged." })
+				var ids []string
+				for _, name := range repos {
+					r, err := a.repositoryFor(ctx, tr, name, "change findings")
+					if err != nil {
+						return nil, nil, err
+					}
+					ids = append(ids, r.ID)
+				}
+				return tr.AcceptFinding(ctx, id, reason, condition, ids)
+			}, func(f *api.Finding) string {
+				if f.Condition != nil {
+					return "accepted while: " + render.Safe(*f.Condition)
+				}
+				return "acknowledged."
+			})
 		},
 	}
 	c.Flags().StringVar(&reason, "reason", "", "why, in a few words")
+	c.Flags().StringVar(&condition, "condition", "", "accept only while this holds (default-branch findings; sending it again edits it)")
+	c.Flags().StringArrayVar(&repos, "repo", nil, "with --condition: also check it on this repository's default branch (repeat for several)")
 	return c
 }
 
@@ -419,4 +470,170 @@ func statusText(f *api.Finding) string {
 		s += ": " + f.StatusReason
 	}
 	return s
+}
+
+// conditionLines are what a finding was accepted on, where it's checked,
+// and Vora's last check of it.
+func (a *app) conditionLines(f *api.Finding) {
+	if f.Condition == nil {
+		return
+	}
+	where := []string{f.Repository.FullName}
+	for _, r := range f.ConditionRepositories {
+		where = append(where, r.FullName)
+	}
+	check := "not yet"
+	if c := f.ConditionCheck; c != nil {
+		check = c.Verdict + ", " + render.Ago(c.CheckedAt, a.env.Now())
+		if why := cmp.Or(c.Error, c.Explanation); why != "" {
+			check += ": " + firstLine(why, 100)
+		}
+	}
+	a.fields([][2]string{{"Condition", *f.Condition}, {"Checked on", strings.Join(where, ", ")}, {"Last check", check}})
+}
+
+// proposalLines are the reply's decision waiting for a person, and what
+// to run about it.
+func (a *app) proposalLines(f *api.Finding) {
+	p := f.Proposal
+	if p == nil {
+		return
+	}
+	text := p.Decision
+	if p.ReasonCode != "" {
+		text += " (" + p.ReasonCode + ")"
+	}
+	text += " by @" + p.AuthorLogin + ", " + render.Ago(p.PostedAt, a.env.Now())
+	if why := p.Reason; p.Decision == "conditional" {
+		why = p.Condition
+		if why != nil {
+			text += ": " + firstLine(*why, 100)
+		}
+	} else if why != nil {
+		text += ": " + firstLine(*why, 100)
+	}
+	a.fields([][2]string{{"Proposal", text}})
+	id := shortID(f.ID)
+	a.out("%-12s vora findings apply %s or vora findings ignore %s", "", id, id)
+}
+
+func newFindingsRepliesCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:     "replies <id|url>",
+		Short:   "The replies in a finding's merge request thread, and what Vora read in each",
+		Example: "  vora findings replies 3f1c9a52\n  vora findings replies 3f1c9a52 --json",
+		Args:    oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			id, err := a.findingRef(args[0])
+			if err != nil {
+				return err
+			}
+			tr, err := a.inWorkspace(ctx)
+			if err != nil {
+				return err
+			}
+			if id, err = fullFindingID(ctx, tr, id); err != nil {
+				return err
+			}
+			a.forbidden = "read findings"
+			rs, raw, err := tr.Replies(ctx, id)
+			if err != nil {
+				return err
+			}
+			if a.flags.json {
+				return a.printJSON(raw)
+			}
+			if len(rs) == 0 {
+				a.out("No replies.")
+				return nil
+			}
+			rows := make([][]string, 0, len(rs))
+			for _, r := range rs {
+				text := "-"
+				if r.Text != nil {
+					text = firstLine(*r.Text, 70)
+				}
+				rows = append(rows, []string{shortID(r.ID), render.Ago(r.PostedAt, a.env.Now()), "@" + r.AuthorLogin,
+					cmp.Or(r.Decision, "-"), r.State, text})
+			}
+			a.out("%s", trimTable(render.Table([]string{"REPLY", "WHEN", "BY", "DECISION", "STATE", "TEXT"}, rows)))
+			return nil
+		},
+	}
+}
+
+func newFindingsApplyCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:     "apply <id|url>",
+		Short:   "Make the change a reply in the merge request proposed, as you",
+		Example: "  vora findings show 3f1c9a52   # the proposal\n  vora findings apply 3f1c9a52",
+		Args:    oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			var author string
+			return a.change(cmd, args[0], func(ctx context.Context, tr *api.Tenant, id string) (*api.Finding, []byte, error) {
+				author = a.proposalAuthor(ctx, tr, id)
+				return tr.ApplyProposal(ctx, id)
+			}, func(f *api.Finding) string {
+				s := render.Safe(f.Status)
+				if f.StatusReasonCode != "" {
+					s += " (" + render.Safe(f.StatusReasonCode) + ")"
+				}
+				if author != "" {
+					s += ", as @" + render.Safe(author) + " replied"
+				}
+				return s + "."
+			})
+		},
+	}
+}
+
+func newFindingsIgnoreCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:     "ignore <id|url>",
+		Short:   "Set aside what a reply in the merge request proposed; nothing changes",
+		Example: "  vora findings ignore 3f1c9a52",
+		Args:    oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			id, err := a.findingRef(args[0])
+			if err != nil {
+				return err
+			}
+			ctx := cmd.Context()
+			tr, err := a.inWorkspace(ctx)
+			if err != nil {
+				return err
+			}
+			if id, err = fullFindingID(ctx, tr, id); err != nil {
+				return err
+			}
+			author := a.proposalAuthor(ctx, tr, id)
+			a.forbidden = "change findings"
+			_, raw, err := tr.IgnoreProposal(ctx, id)
+			if err != nil {
+				return err
+			}
+			if a.flags.json {
+				return a.printJSON(raw)
+			}
+			who := "the"
+			if author != "" {
+				who = "@" + render.Safe(author) + "'s"
+			}
+			a.out("%s: %s reply ignored.", shortID(id), who)
+			return nil
+		},
+	}
+}
+
+// proposalAuthor is who wrote the reply waiting on the finding with id,
+// or "" when none waits or the finding can't be read.
+func (a *app) proposalAuthor(ctx context.Context, tr *api.Tenant, id string) string {
+	a.forbidden = "read findings"
+	f, _, err := tr.Finding(ctx, id)
+	a.forbidden = "change findings"
+	if err != nil || f.Proposal == nil {
+		return ""
+	}
+	return f.Proposal.AuthorLogin
 }

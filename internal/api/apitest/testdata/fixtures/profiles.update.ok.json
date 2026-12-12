@@ -1,0 +1,34 @@
+{
+  "request": {
+    "body": {
+      "context": "Terraform state lives in a bucket only the deploy role can read."
+    },
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profiles/PrfDevOps7Kq2",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": "Terraform state lives in a bucket only the deploy role can read.",
+      "id": "PrfDevOps7Kq2",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "members": [],
+      "name": "DevOps",
+      "repositories": 1,
+      "scope": [
+        {
+          "paths": [
+            "deploy/**",
+            "terraform/**"
+          ],
+          "repository": "acme/api"
+        }
+      ],
+      "status_gate": "high",
+      "updated_at": "2026-12-05T12:00:00Z",
+      "web_url": "http://vora.test/settings/profiles/PrfDevOps7Kq2"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

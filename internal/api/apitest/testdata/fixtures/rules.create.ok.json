@@ -33,7 +33,7 @@
       "status": "active",
       "supersedes_rule_id": null,
       "version": 1,
-      "web_url": "http://vora.test/settings/rules"
+      "web_url": "http://vora.test/settings/rules/5e1a2b3c-cccc-4ccc-8ccc-cccccccccccc"
     },
     "headers": {},
     "status": 201

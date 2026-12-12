@@ -1,0 +1,47 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profiles/PrfDevOps7Kq2",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "context": "Terraform state lives in a private bucket.",
+      "id": "PrfDevOps7Kq2",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "members": [
+        {
+          "email": "ana@acme.example",
+          "last_name": "Gomez",
+          "lead": true,
+          "name": "Ana",
+          "user_id": "UsrAnax7Kq2X"
+        },
+        {
+          "email": "luis@acme.example",
+          "last_name": "Perez",
+          "lead": false,
+          "name": "Luis",
+          "user_id": "UsrLuis7Kq2X"
+        }
+      ],
+      "name": "DevOps",
+      "repositories": 1,
+      "scope": [
+        {
+          "paths": [
+            "deploy/**",
+            "terraform/**"
+          ],
+          "repository": "acme/api"
+        }
+      ],
+      "status_gate": "high",
+      "updated_at": "2026-12-05T12:00:00Z",
+      "web_url": "http://vora.test/settings/profiles/PrfDevOps7Kq2"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

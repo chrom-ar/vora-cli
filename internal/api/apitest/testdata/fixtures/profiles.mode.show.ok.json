@@ -1,0 +1,15 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/profile-mode",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "mode": "strict"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

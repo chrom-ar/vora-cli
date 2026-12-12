@@ -55,6 +55,12 @@ type verdictError struct {
 
 func (e verdictError) Error() string { return e.message }
 
+// notFoundError is a name the CLI looked up and didn't find: exit 1,
+// code not_found, as Vora's own 404s.
+type notFoundError struct{ error }
+
+func (e notFoundError) Unwrap() error { return e.error }
+
 // argsError is Vora refusing the command's arguments: a usage exit,
 // with Vora's message and fields.
 type argsError struct{ err error }
@@ -76,6 +82,7 @@ func classify(err error) (int, string) {
 		ve     verdictError
 		ae     argsError
 		lost   *follow.AccessLostError
+		nf     notFoundError
 		apiErr *api.Error
 	)
 	switch {
@@ -87,6 +94,8 @@ func classify(err error) (int, string) {
 		return ExitScan, sc.code
 	case errors.As(err, &ve):
 		return ExitError, ve.code
+	case errors.As(err, &nf):
+		return ExitError, "not_found"
 	case errors.As(err, &ae):
 		return ExitUsage, "invalid"
 	case errors.Is(err, channel.ErrRevoked):

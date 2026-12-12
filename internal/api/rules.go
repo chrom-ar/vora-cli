@@ -11,27 +11,29 @@ import (
 // Rule tells Vora something in the code is on purpose. A rule with no
 // Repository is the workspace's.
 type Rule struct {
-	ID               string       `json:"id"`
-	Kind             string       `json:"kind"` // prose, file_glob or exact_anchor
-	Status           string       `json:"status"`
-	Repository       *Repository  `json:"repository"`
-	Statement        string       `json:"statement"`
-	Category         string       `json:"category"`
-	FileGlob         string       `json:"file_glob"`
-	FilePath         string       `json:"file_path"`
-	LineStart        *int         `json:"line_start"`
-	LineEnd          *int         `json:"line_end"`
-	Reason           string       `json:"reason"`
-	ProposedBy       string       `json:"proposed_by"`
-	Version          int          `json:"version"`
-	SupersedesRuleID string       `json:"supersedes_rule_id"`
-	ActivatedAt      string       `json:"activated_at"`
-	RetiredAt        string       `json:"retired_at"`
-	RetiredReason    string       `json:"retired_reason"`
-	ResolvedCount    int          `json:"resolved_count"`
-	ExcludedIn       []Repository `json:"excluded_in"`
-	InsertedAt       string       `json:"inserted_at"`
-	WebURL           string       `json:"web_url"`
+	ID               string        `json:"id"`
+	Kind             string        `json:"kind"` // prose, file_glob or exact_anchor
+	Status           string        `json:"status"`
+	Repository       *Repository   `json:"repository"`
+	ProfileID        string        `json:"profile_id"`
+	Preview          *PreviewState `json:"preview"`
+	Statement        string        `json:"statement"`
+	Category         string        `json:"category"`
+	FileGlob         string        `json:"file_glob"`
+	FilePath         string        `json:"file_path"`
+	LineStart        *int          `json:"line_start"`
+	LineEnd          *int          `json:"line_end"`
+	Reason           string        `json:"reason"`
+	ProposedBy       string        `json:"proposed_by"`
+	Version          int           `json:"version"`
+	SupersedesRuleID string        `json:"supersedes_rule_id"`
+	ActivatedAt      string        `json:"activated_at"`
+	RetiredAt        string        `json:"retired_at"`
+	RetiredReason    string        `json:"retired_reason"`
+	ResolvedCount    int           `json:"resolved_count"`
+	ExcludedIn       []Repository  `json:"excluded_in"`
+	InsertedAt       string        `json:"inserted_at"`
+	WebURL           string        `json:"web_url"`
 
 	Raw json.RawMessage `json:"-"`
 }
@@ -127,4 +129,43 @@ func (t *Tenant) rule(ctx context.Context, method, suffix string, body map[strin
 		return nil, nil, err
 	}
 	return &r, raw, nil
+}
+
+// PreviewState is a rule's preview as the rule carries it.
+type PreviewState struct {
+	State   string `json:"state"` // running, done or failed
+	Current bool   `json:"current"`
+}
+
+// RulePreview is a rule judged against the open findings it would reach,
+// resolving none.
+type RulePreview struct {
+	State          string  `json:"state"`   // running, done or failed
+	Current        bool    `json:"current"` // true only on a done run of the present wording.
+	Evaluated      int     `json:"evaluated"`
+	PrivateSkipped int     `json:"private_skipped"`
+	Resolves       int     `json:"resolves"`
+	NearMisses     int     `json:"near_misses"`
+	FinishedAt     *string `json:"finished_at"`
+}
+
+// Over is whether the preview is done or failed.
+func (p *RulePreview) Over() bool { return p.State == "done" || p.State == "failed" }
+
+// Settled is whether the present wording's preview ended. Current is
+// true only on a done run of the present wording; a failed run reads
+// false, and is always the present wording's (an edit starts a new run).
+func (p *RulePreview) Settled() bool { return p.State == "failed" || p.State == "done" && p.Current }
+
+// Earlier is a done run of an earlier wording, while the new one runs.
+func (p *RulePreview) Earlier() bool { return p.State == "done" && !p.Current }
+
+// RulePreview is GET /rules/<id>/preview.
+func (t *Tenant) RulePreview(ctx context.Context, id string) (*RulePreview, []byte, error) {
+	var p RulePreview
+	raw, err := t.Client.Get(ctx, t.Path("/rules/"+Seg(id)+"/preview"), nil, &p)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &p, raw, nil
 }

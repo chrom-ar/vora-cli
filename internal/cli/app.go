@@ -34,6 +34,9 @@ type app struct {
 	chooser   *target.Resolver
 	tenant    *target.Tenant
 	forbidden string
+	// jsonLines prints each JSON document on one line, for a command
+	// that prints several.
+	jsonLines bool
 	// namesOne: the command names a scan or a finding, so a 404 may be
 	// about it rather than the organization.
 	namesOne bool
@@ -198,7 +201,12 @@ func (a *app) defaultFor(url string) (auth.Default, bool) {
 }
 
 // printJSON writes Vora's JSON as is.
-func (a *app) printJSON(raw []byte) error { return render.JSON(a.env.Stdout, raw) }
+func (a *app) printJSON(raw []byte) error {
+	if a.jsonLines {
+		return a.jsonLine(raw)
+	}
+	return render.JSON(a.env.Stdout, raw)
+}
 
 // out writes a result line to stdout.
 func (a *app) out(format string, args ...any) { fmt.Fprintf(a.env.Stdout, format+"\n", args...) }

@@ -1,0 +1,111 @@
+# vora profiles: a team's part of the workspace.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora profiles.list.ok
+exits 0 vora profiles list
+stdout '^PROFILE +NAME +LEADS +MEMBERS +REPOS +GATE$'
+stdout '^PrfDevOps7Kq2 +DevOps +- +0 +1 +high$'
+exits 0 vora profiles list --json
+stdout '"name": "DevOps"'
+fake-vora profiles.list.empty
+exits 0 vora profiles list
+stdout '^No profiles yet: vora profiles create$'
+
+# By name, any case, or by id.
+fake-vora profiles.list.ok profiles.show.ok
+exits 0 vora profiles show devops
+stdout '^Profile PrfDevOps7Kq2: DevOps$'
+stdout '^Scope +acme/api: deploy/\*\*, terraform/\*\*$'
+stdout '^Repositories +1$'
+stdout '^Gate +high$'
+stdout '^Context +Terraform state lives in a private bucket\.$'
+stdout '^EMAIL +NAME +LEAD$'
+stdout '^ana@acme\.example +Ana Gomez +lead$'
+stdout '^luis@acme\.example +Luis Perez *$'
+exits 0 vora profiles show PrfDevOps7Kq2 --json
+stdout '"status_gate": "high"'
+exits 1 vora profiles show Nope
+stderr 'no profile Nope in this workspace: run vora profiles list'
+exits 1 vora profiles show Nope --json
+stderr '"code":"not_found"'
+
+fake-vora profiles.list.ok profiles.show.hostile
+exits 0 vora profiles show DevOps
+! stdout '\x1b'
+! stdout '\x07'
+
+# Create, edit, delete.
+fake-vora profiles.create.ok
+exits 0 vora profiles create Quality --scope 'acme/web:test/**'
+stdout '^Profile PrfQuality7Kq created: Quality$'
+fake-vora profiles.forbidden
+exits 1 vora profiles create Quality
+stderr 'to let you change profiles'
+exits 2 vora profiles create Quality --gate sometimes
+stderr 'unknown gate "sometimes"'
+exits 2 vora profiles create Quality --scope ':src/**'
+stderr 'a scope entry needs a repository'
+
+fake-vora profiles.list.ok profiles.update.ok
+exits 0 vora profiles edit DevOps --context 'Terraform state lives in a bucket only the deploy role can read.'
+stdout '^Profile PrfDevOps7Kq2 changed\.$'
+exits 2 vora profiles edit DevOps
+stderr 'edit needs at least one of --name, --scope, --context, --gate'
+
+exits 2 vora profiles delete DevOps
+stderr 'delete needs --yes when it can''t ask'
+fake-vora profiles.list.ok profiles.delete.ok
+exits 0 vora profiles delete DevOps --yes
+stdout '^Profile PrfDevOps7Kq2 deleted\.$'
+
+# The mode: shown, then set.
+fake-vora profiles.mode.show.ok
+exits 0 vora profiles mode
+stdout '^Profile mode: strict$'
+stdout 'decided only by someone on all of them'
+fake-vora profiles.mode.update.ok
+exits 0 vora profiles mode any
+stdout '^Profile mode: any$'
+exits 2 vora profiles mode sometimes
+stderr 'the mode is strict or any'
+
+# Members: by email, changed and sent whole.
+fake-vora profiles.list.ok profiles.show.ok profiles.members.update.ok profiles.members.update.email
+exits 0 vora profiles members DevOps
+stdout '^EMAIL +NAME +LEAD$'
+stdout '^ana@acme\.example +Ana Gomez +lead$'
+exits 0 vora profiles members DevOps --remove ANA@acme.example --lead luis@acme.example
+stdout '^Profile PrfDevOps7Kq2: 1 member, 1 lead\.$'
+stdout '^luis@acme\.example +Luis Perez +lead$'
+exits 0 vora profiles members DevOps --set --lead ana@acme.example --add luis@acme.example
+stdout '^Profile PrfDevOps7Kq2: 2 members, 1 lead\.$'
+exits 2 vora profiles members DevOps --remove rita@acme.example
+stderr 'rita@acme\.example isn''t on this profile'
+fake-vora profiles.list.ok profiles.show.ok profiles.members.update.unknown_email
+exits 1 vora profiles members DevOps --set --add nobody@acme.example
+stderr 'members: No one in this workspace has that email\.'
+
+# Profiles elsewhere: findings and rules.
+fake-vora profiles.list.ok findings.list.profile findings.show.profiles
+exits 0 vora findings list --profile devops
+stdout '^ID +'
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^Profiles +DevOps$'
+exits 1 vora findings list --profile Nope
+stderr 'no profile Nope in this workspace'
+
+fake-vora profiles.list.ok rules.list.profile rules.create.profile rules.show.profile
+exits 0 vora rules list --profile DevOps
+stdout '^RULE +'
+stdout '^[0-9a-f]{8} +[a-z-]+ +[a-z]+ +profile +'
+exits 2 vora rules list --profile DevOps --scope workspace
+stderr '--profile lists a profile''s rules: leave out --scope'
+exits 0 vora rules create file-glob 'db/seeds/**' --reason 'Throwaway passwords for local databases, never loaded in production' --profile DevOps
+stdout '^Rule 5e1a2b3c created: db/seeds/\*\*$'
+exits 0 vora rules show 5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+stdout '^Profile +DevOps$'
+fake-vora profiles.list.forbidden rules.show.profile
+exits 0 vora rules show 5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
+stdout '^Profile +PrfDevOps7Kq2$'

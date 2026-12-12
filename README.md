@@ -119,6 +119,26 @@ vora findings dismiss 3f1c9a52 --reason 'Test fixture' --reason-code false_posit
 `--rule` also writes the rule that keeps that finding dismissed in later
 scans (it needs leave to write rules).
 
+Accept a risk only while a condition holds: Vora checks it on every scan
+of the default branch, and of the `--repo` repositories, and moves the
+finding to `needs_verification` when it breaks.
+
+```sh
+vora findings accept 3f1c9a52 --reason 'Reviewed with the platform team' \
+  --condition 'Only while the worker image is built without fixtures/' --repo acme/infra
+vora findings list --status needs_verification
+```
+
+When someone replies in the thread Vora opened on a merge request, Vora
+reads the reply as a decision and waits for you: `findings show` prints
+it, and `findings list` marks the finding with `*`.
+
+```sh
+vora findings replies 3f1c9a52    # the thread's replies, and what Vora read
+vora findings apply 3f1c9a52      # make the change, as you
+vora findings ignore 3f1c9a52     # leave it
+```
+
 To keep a copy in step, list what changed since your last run, in any
 status, oldest change first:
 
@@ -166,6 +186,47 @@ vora rules retire 5e1a2b3c --reason 'Tags are mutable now'
 
 Rewording a rule that has already resolved findings makes a new one:
 vora names it. Retiring a rule reopens what it resolved.
+
+Try a rule before it resolves anything: `--preview` proposes it and
+judges it on the open findings; `--wait` follows that live.
+
+```sh
+vora rules create prose 'Scripts under lib/app/shell.ex only run in the build image' --preview --wait
+vora rules preview 5e1a2b3c --findings resolves   # or near-misses
+vora rules activate 5e1a2b3c
+```
+
+## Profiles
+
+A profile is a team's part of the workspace: the repositories and paths
+it owns, its people, its merge gate. Its people decide the findings
+there; its leads run its rules.
+
+```sh
+vora profiles list
+vora profiles create DevOps --scope 'acme/infra-*' --scope 'acme/api:deploy/**,terraform/**' --gate high
+vora profiles show DevOps
+vora profiles members DevOps --lead ana@acme.example --add luis@acme.example
+vora profiles members DevOps --remove luis@acme.example
+vora profiles edit DevOps --context 'Terraform state lives in a private bucket.'
+vora profiles mode any        # strict (the default) or any
+vora profiles delete DevOps   # its rules retire; asks first
+vora findings list --profile DevOps
+vora rules create prose 'Plan files are reviewed by hand' --profile DevOps
+```
+
+## Context
+
+What the reviewers are told before they read the code, so a finding the
+context explains is dismissed instead of reported.
+
+```sh
+vora context show
+vora context edit --file .vora/context.md          # - reads stdin; --clear removes it
+vora context edit --paths .vora/context.md,docs/security.md
+vora context show --repo acme/api                  # its own, and what its last scan used
+vora context edit --repo acme/api --text 'The /internal routes are private' --no-inherit
+```
 
 ## Webhooks
 

@@ -42,7 +42,13 @@ type Finding struct {
 
 	Fingerprint string       `json:"fingerprint"` // The same problem across rows.
 	PullRequest *PullRequest `json:"pull_request"`
-	WebURL      string       `json:"web_url"`
+	Profiles    []ProfileRef `json:"profiles"`
+	Proposal    *Proposal    `json:"proposal"` // A reply's decision waiting for a person.
+
+	Condition             *string         `json:"condition"` // What it was accepted on, when conditional.
+	ConditionCheck        *ConditionCheck `json:"condition_check"`
+	ConditionRepositories []Repository    `json:"condition_repositories"`
+	WebURL                string          `json:"web_url"`
 
 	CWE                string          `json:"cwe"`
 	Explanation        string          `json:"explanation"`
@@ -177,11 +183,18 @@ func (t *Tenant) ResolveFinding(ctx context.Context, id, reason string) (*Findin
 }
 
 // AcceptFinding is POST /findings/<id>/accept: the finding becomes
-// acknowledged, with the reason.
-func (t *Tenant) AcceptFinding(ctx context.Context, id, reason string) (*Finding, []byte, error) {
+// acknowledged, with the reason, or conditional while condition holds,
+// checked also on the repositories repoIDs names.
+func (t *Tenant) AcceptFinding(ctx context.Context, id, reason, condition string, repoIDs []string) (*Finding, []byte, error) {
 	var f Finding
-	raw, err := t.Client.Send(ctx, http.MethodPost, t.Path("/findings/"+Seg(id)+"/accept"), nil,
-		map[string]string{"reason": reason}, &f)
+	body := map[string]any{"reason": reason}
+	if condition != "" {
+		body["condition"] = condition
+	}
+	if len(repoIDs) > 0 {
+		body["repository_ids"] = repoIDs
+	}
+	raw, err := t.Client.Send(ctx, http.MethodPost, t.Path("/findings/"+Seg(id)+"/accept"), nil, body, &f)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -197,4 +210,12 @@ func (t *Tenant) ReopenFinding(ctx context.Context, id string) (*Finding, []byte
 		return nil, nil, err
 	}
 	return &f, raw, nil
+}
+
+// ConditionCheck is Vora's last check of an accepted condition.
+type ConditionCheck struct {
+	Verdict     string `json:"verdict"` // holds, broken, unknown or error
+	Explanation string `json:"explanation"`
+	Error       string `json:"error"`
+	CheckedAt   string `json:"checked_at"`
 }

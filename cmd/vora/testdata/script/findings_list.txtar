@@ -28,7 +28,7 @@ stdout '^bf080ece  high      dismissed  acme/api    lib/auth\.ex:14       Old ke
 exits 2 vora findings list --severity huge
 stderr 'unknown severity "huge": use high, medium, low or info'
 exits 2 vora findings list --status nope
-stderr 'unknown status "nope": use open, acknowledged, dismissed, fixed, likely_fixed, actionable or all'
+stderr 'unknown status "nope": use open, acknowledged, conditional, needs_verification, dismissed, fixed, likely_fixed, actionable, unresolved or all'
 exits 2 vora findings list --category nope
 stderr 'unknown category "nope": use credentials, weak_crypto, injection, auth, logic, agent_manipulation or other'
 
@@ -45,10 +45,16 @@ stdout '^3f1c9a52  high      open    acme/api    lib/app/shell\.ex:12  User inpu
 # A repository that isn't there.
 exits 1 vora findings list --repo acme/nothing
 stderr '^error: no repository named "acme/nothing" in this workspace: run vora repos list$'
+exits 1 vora findings list --repo acme/nothing --json
+stderr '"code":"not_found"'
+
+# --profile reads the profiles, even by id.
+exits 0 vora findings list --help
+stdout 'needs leave to read profiles'
 
 # findings alone needs an action.
 exits 2 vora findings
-stderr '^error: findings needs an action: accept, dismiss, fixed, list, proof, prove, reopen, resolve, show$'
+stderr '^error: findings needs an action: accept, apply, dismiss, fixed, ignore, list, proof, prove, reopen, replies, resolve, show$'
 
 # --scope lists the findings kept apart for a branch or a commit.
 fake-vora findings.list.scoped

@@ -169,7 +169,7 @@ func TestFindingsAndChanges(t *testing.T) {
 	if got := f.calls[2].Body; got != `{"reason":"Sanitized first","reason_code":"not_exploitable"}` {
 		t.Errorf("body = %s", got)
 	}
-	a, _, err := tr.AcceptFinding(context.Background(), id, "Known")
+	a, _, err := tr.AcceptFinding(context.Background(), id, "Known", "", nil)
 	if err != nil || a.Status != "acknowledged" || f.calls[3].Body != `{"reason":"Known"}` {
 		t.Fatalf("accept = %+v, %s, %v", a, f.calls[3].Body, err)
 	}

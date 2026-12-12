@@ -42,7 +42,7 @@ func TestFindingsStatus(t *testing.T) {
 			t.Errorf("findingsStatus(%q) = %v, %v; want %v", in, got, err, want)
 		}
 	}
-	if _, err := findingsStatus("nope"); err == nil || err.Error() != `unknown status "nope": use open, acknowledged, dismissed, fixed, likely_fixed, actionable or all` {
+	if _, err := findingsStatus("nope"); err == nil || err.Error() != `unknown status "nope": use open, acknowledged, conditional, needs_verification, dismissed, fixed, likely_fixed, actionable, unresolved or all` {
 		t.Errorf("err = %v", err)
 	}
 }
