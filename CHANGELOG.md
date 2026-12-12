@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.5.0
 
 - Tokens from `vora login` now last 90 days. `vora login` and
   `vora whoami` say when the token expires (or that it never does),
