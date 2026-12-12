@@ -1,6 +1,8 @@
 # The quality gate. `make check` runs what CI runs, in order.
 
 TOOL      := go tool -modfile=tools/go.mod
+# GoReleaser has a module of its own: its dependencies and the linters' can't share one.
+RELEASER  := go tool -modfile=tools/release/go.mod goreleaser
 PLATFORMS := darwin/amd64 darwin/arm64 linux/amd64 linux/arm64 windows/amd64 windows/arm64
 
 .PHONY: check check-os check-static deps update fmt tidy vet staticcheck lint test vulncheck cross build release release-check release-snapshot fixtures-sync fixtures-check
@@ -19,12 +21,14 @@ update:
 	go get -u -t ./...
 	go mod tidy
 	cd tools && go get tool && go mod tidy
+	cd tools/release && go get tool && go mod tidy
 	$(MAKE) check
 
 # Lists the dependencies (and pinned tools) that have newer versions.
 deps:
 	go list -m -u -f '{{if .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all
-	cd tools && go list -m -u -f '{{if .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all | grep -E 'golangci-lint|honnef.co/go/tools|golang.org/x/vuln|goreleaser' || true
+	cd tools && go list -m -u -f '{{if .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all | grep -E 'golangci-lint|honnef.co/go/tools|golang.org/x/vuln' || true
+	cd tools/release && go list -m -u -f '{{if .Update}}{{.Path}} {{.Version}} -> {{.Update.Version}}{{end}}' all | grep goreleaser || true
 
 fmt:
 	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -84,10 +88,10 @@ release:
 
 # Releases are made by CI from a tag; these check them locally.
 release-check:
-	HOMEBREW_TAP_TOKEN=unused $(TOOL) goreleaser check
+	HOMEBREW_TAP_TOKEN=unused $(RELEASER) check
 
 release-snapshot:
-	HOMEBREW_TAP_TOKEN=unused $(TOOL) goreleaser release --snapshot --clean --skip=publish
+	HOMEBREW_TAP_TOKEN=unused $(RELEASER) release --snapshot --clean --skip=publish
 
 # Vora renders the API fixtures from its real controllers
 # (test/cli_fixtures in the vora repository). vora's own cases, the ones

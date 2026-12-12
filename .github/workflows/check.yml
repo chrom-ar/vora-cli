@@ -47,6 +47,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             tools/go.sum
+            tools/release/go.sum
       - uses: actions/cache@v6
         with:
           path: ~/.cache/golangci-lint

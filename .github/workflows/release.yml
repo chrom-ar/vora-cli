@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: |
             go.sum
             tools/go.sum
+            tools/release/go.sum
             .goreleaser.yaml
       - run: make check
       - name: Release notes from CHANGELOG.md
@@ -49,7 +50,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-        run: go tool -modfile=tools/go.mod goreleaser release --clean --release-notes "$RUNNER_TEMP/notes.md"
+        run: go tool -modfile=tools/release/go.mod goreleaser release --clean --release-notes "$RUNNER_TEMP/notes.md"
       - uses: actions/attest-build-provenance@v4
         with:
           subject-checksums: dist/checksums.txt
