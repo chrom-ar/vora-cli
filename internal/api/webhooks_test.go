@@ -29,7 +29,7 @@ func TestWebhookRoutes(t *testing.T) {
 		t.Fatalf("webhooks = %+v, %v", list, err)
 	}
 	events, _, err := tr.WebhookEvents(ctx)
-	if err != nil || len(events) != 6 || events[0].Name != "attempt.proved" || events[0].Label != "Proved" {
+	if err != nil || len(events) != 8 || events[0].Name != "attempt.proved" || events[0].Label != "Proved" {
 		t.Fatalf("events = %+v, %v", events, err)
 	}
 	w, _, err := tr.Webhook(ctx, id)

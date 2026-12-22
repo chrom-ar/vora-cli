@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/export",
+    "query": [
+      [
+        "format",
+        "json"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "too_many_findings",
+        "count": 10004,
+        "limit": 10000,
+        "message": "More findings match than one export holds. Narrow the filters."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

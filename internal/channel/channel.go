@@ -72,8 +72,8 @@ func (e *RefusedError) Is(target error) bool { return target == ErrDropped }
 // {"code", "message"}}}. Code is "" when the server gave only a reason.
 // Message is the server's text, untrusted: neutralize it before printing.
 //
-// The code unauthorized matches ErrRevoked; unavailable matches
-// ErrDropped.
+// The codes unauthorized and token_expired match ErrRevoked; unavailable
+// matches ErrDropped.
 type JoinError struct {
 	Code    string
 	Message string
@@ -89,7 +89,7 @@ func (e *JoinError) Error() string {
 // Is makes a JoinError match ErrRevoked or ErrDropped by its code.
 func (e *JoinError) Is(target error) bool {
 	switch e.Code {
-	case "unauthorized":
+	case "unauthorized", "token_expired":
 		return target == ErrRevoked
 	case "unavailable":
 		return target == ErrDropped

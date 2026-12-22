@@ -31,7 +31,7 @@ stderr '^only a person can change this finding: run vora login without --agent$'
 
 fake-vora findings.accept.ok findings.reopen.ok
 exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Known and scheduled'
-stdout '^3f1c9a52 is acknowledged\.$'
+stdout '^3f1c9a52 is acknowledged\. No review date\.$'
 exits 2 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
 stderr 'accept needs --reason'
 exits 0 vora findings reopen bf080ece-d648-451c-8efb-0cf6a305b16a
@@ -62,7 +62,7 @@ stderr '^error: the finding is dismissed, but Vora wrote no rule: this Vora may 
 # Accept under a condition, checked on other repositories too.
 fake-vora findings.accept.conditional.ok
 exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Reviewed with the platform team' --condition 'Only while the worker image is built without the fixtures/ folder'
-stdout '^3f1c9a52 is accepted while: Only while the worker image is built without the fixtures/ folder$'
+stdout '^3f1c9a52 is accepted while: Only while the worker image is built without the fixtures/ folder. No review date\.$'
 fake-vora repositories.search_api findings.accept.conditional.repos
 exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Reviewed with the platform team' --condition 'Only while the worker image is built without the fixtures/ folder' --repo acme/api
 fake-vora findings.accept.conditional.not_default_branch
@@ -81,3 +81,37 @@ stdout '^Last check +broken, '
 exec vora findings list --help
 stdout 'conditional'
 stdout 'needs_verification'
+
+# When an accepted risk is looked at again, and by whom. The answer is
+# told, since Vora may fill both in.
+fake-vora findings.accept.review.ok
+exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Known and scheduled' --review-at 2099-01-10 --owner UsrAnax7Kq2X
+stdout '^3f1c9a52 is acknowledged\. Review by 2099-01-10, owner UsrAnax7Kq2X\.$'
+fake-vora findings.accept.owner_email.ok
+exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Known and scheduled' --review-at 2099-01-10 --owner ana@acme.example
+fake-vora findings.accept.owner_email.unknown
+exits 1 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Known and scheduled' --review-at 2099-01-10 --owner nobody@acme.example
+stderr '^  owner_email: No one in this workspace has that email\.$'
+fake-vora findings.accept.ok
+exits 0 vora findings accept 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Known and scheduled'
+stdout '^3f1c9a52 is acknowledged\. No review date\.$'
+exits 2 vora findings accept 3f1c9a52 --reason x --review-at soon
+stderr '--review-at takes a date \(2027-03-01\)'
+fake-vora findings.dismiss.review
+exits 0 vora findings dismiss 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason Known --reason-code accepted_risk --review-at 2099-01-10 --owner ana@acme.example
+stdout '^3f1c9a52 is dismissed \(accepted_risk\)\. Review by 2099-01-10, owner Ana\x{FFFD}\[2J Gomez\.$'
+exits 2 vora findings dismiss 3f1c9a52 --reason x --reason-code duplicate --owner ana@acme.example
+stderr '--review-at and --owner go with --reason-code accepted_risk'
+
+# What happened to a leaked secret.
+fake-vora findings.resolve.rotated
+exits 0 vora findings resolve 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --reason 'Revoked in the console' --rotated
+stdout '^3f1c9a52 is fixed \(rotated\)\.$'
+fake-vora findings.resolve.removed_only
+exits 0 vora findings resolve 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --removed-only
+stdout '^3f1c9a52 is fixed \(removed_only\)\.$'
+fake-vora findings.resolve.rotated_wrong_category
+exits 1 vora findings resolve 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1 --rotated
+stderr '^  reason_code: only a credentials finding has a secret to rotate$'
+exits 2 vora findings resolve 3f1c9a52 --rotated --removed-only
+stderr 'give one of --rotated and --removed-only'

@@ -13,7 +13,7 @@ stdout '^ +vora findings apply 3f1c9a52 or vora findings ignore 3f1c9a52$'
 fake-vora findings.list.proposal
 exits 0 vora findings list
 stdout '^ef4100fb +\S+ +open\* '
-stdout '^\* a reply waits for you: vora findings show <id>$'
+stdout '^\* a proposal waits for you: vora findings show <id>$'
 
 fake-vora findings.replies.ok
 exits 0 vora findings replies $F
@@ -29,10 +29,29 @@ stdout ' superseded +-$'
 
 fake-vora findings.show.proposal findings.proposal.apply.ok
 exits 0 vora findings apply $F
-stdout '^3f1c9a52 is dismissed \(false_positive\), as @reviewer replied\.$'
+stdout '^3f1c9a52 is dismissed \(false_positive\), as @reviewer proposed\.$'
 fake-vora findings.show.proposal findings.proposal.ignore.ok
 exits 0 vora findings ignore $F
-stdout '^3f1c9a52: @reviewer''s reply ignored\.$'
+stdout '^3f1c9a52: @reviewer''s proposal ignored\.$'
 fake-vora findings.show.ok findings.proposal.apply.no_proposal
 exits 1 vora findings apply $F
 stderr 'Nothing is proposed for this finding\.'
+
+# An agent's proposal: its name isn't a login, and its evidence shows.
+fake-vora findings.show.agent_proposal
+exits 0 vora findings show $F
+stdout '^Proposal +dismiss \(false_positive\) by token: laptop, .*: The value is escaped'
+stdout '^PROPOSAL EVIDENCE$'
+stdout '^lib/app/query\.ex:12 passes it as a bound parameter\.$'
+fake-vora findings.show.agent_proposal findings.proposal.apply.ok
+exits 0 vora findings apply $F
+stdout 'as token: laptop proposed\.$'
+fake-vora findings.show.agent_proposal findings.proposal.ignore.ok
+exits 0 vora findings ignore $F
+stdout '^3f1c9a52: token: laptop''s proposal ignored\.$'
+
+# An agent's name in the thread's list isn't a login either.
+fake-vora findings.replies.agent
+exits 0 vora findings replies $F
+stdout ' agent: laptop +dismiss '
+! stdout '@agent'

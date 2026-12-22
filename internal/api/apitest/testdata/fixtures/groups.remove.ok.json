@@ -1,0 +1,19 @@
+{
+  "request": {
+    "body": {
+      "finding_ids": [
+        "c238366c-b596-4e73-9e72-f712d017d107"
+      ]
+    },
+    "method": "DELETE",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups/GrpKeys7Kq2Xa/findings",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "changed": 1
+    },
+    "headers": {},
+    "status": 200
+  }
+}

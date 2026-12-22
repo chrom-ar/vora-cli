@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": {
+      "enabled": false
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/sweep",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "enabled": false
+    },
+    "headers": {},
+    "status": 200
+  }
+}

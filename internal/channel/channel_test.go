@@ -203,6 +203,7 @@ func TestJoinRefused(t *testing.T) {
 	}{
 		{"forbidden", false, false},
 		{"unauthorized", true, false},
+		{"token_expired", true, false},
 		{"read_only", false, false},
 		{"not_found", false, false},
 		{"unavailable", false, true},

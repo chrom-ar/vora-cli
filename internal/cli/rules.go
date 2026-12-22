@@ -336,6 +336,9 @@ func newRulesCreateCmd(a *app) *cobra.Command {
 			if err := f.fit(cmd, kind); err != nil {
 				return err
 			}
+			if err := notEmpty(cmd, "repo", "profile"); err != nil {
+				return err
+			}
 			if wait && !preview {
 				return usageError{errors.New("--wait goes with --preview")}
 			}

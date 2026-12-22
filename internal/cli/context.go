@@ -137,6 +137,9 @@ func newContextEditCmd(a *app) *cobra.Command {
 			"  vora context edit --repo acme/api --text 'The /internal routes are private' --no-inherit",
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if err := notEmpty(cmd, "repo"); err != nil {
+				return err
+			}
 			changed := cmd.Flags().Changed
 			body := map[string]any{}
 			switch n := countTrue(changed("text"), changed("file"), clear); {
@@ -151,6 +154,9 @@ func newContextEditCmd(a *app) *cobra.Command {
 				t, err := a.readText(file)
 				if err != nil {
 					return err
+				}
+				if strings.TrimSpace(t) == "" {
+					return errEmptyText
 				}
 				body["context"] = t
 			case clear:
@@ -211,8 +217,7 @@ func newContextEditCmd(a *app) *cobra.Command {
 
 var errEmptyText = usageError{errors.New("the text is empty: use --clear to remove it")}
 
-// readText is the file's text (stdin for -), trailing newlines dropped;
-// an empty text is a usage error, as --clear says that.
+// readText is the file's text (stdin for -), trailing newlines dropped.
 func (a *app) readText(file string) (string, error) {
 	var b []byte
 	var err error
@@ -222,13 +227,9 @@ func (a *app) readText(file string) (string, error) {
 		b, err = os.ReadFile(file) //nolint:gosec // The file the person named.
 	}
 	if err != nil {
-		return "", fmt.Errorf("reading the context: %w", err)
+		return "", fmt.Errorf("reading the text: %w", err)
 	}
-	t := strings.TrimRight(string(b), "\r\n")
-	if strings.TrimSpace(t) == "" {
-		return "", errEmptyText
-	}
-	return t, nil
+	return strings.TrimRight(string(b), "\r\n"), nil
 }
 
 func countTrue(bs ...bool) int {

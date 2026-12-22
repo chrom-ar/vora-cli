@@ -1,0 +1,54 @@
+# vora findings propose: a decision filed for a person to make.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env F=3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+
+fake-vora findings.proposal.file.ok
+exits 0 vora findings propose $F dismiss --reason-code false_positive --reason 'The value is escaped by the query builder.' --evidence 'lib/app/query.ex:12 passes it as a bound parameter.'
+stdout '^Proposed for 3f1c9a52: dismiss \(false_positive\)\. A person decides: http://127\.0\.0\.1:\d+/findings/3f1c9a52'
+exits 0 vora findings propose $F dismiss --reason-code false_positive --reason 'The value is escaped by the query builder.' --evidence 'lib/app/query.ex:12 passes it as a bound parameter.' --json
+stdout '"provider": "agent"'
+
+# The evidence from a file, or stdin.
+fake-vora findings.proposal.file.conditional
+exits 0 vora findings propose $F conditional --reason Internal --condition 'Only behind the VPN' --evidence-file evidence.txt
+stdout '^Proposed for 3f1c9a52: conditional\. A person decides'
+stdin evidence.txt
+exits 0 vora findings propose $F conditional --reason Internal --condition 'Only behind the VPN' --evidence-file -
+
+fake-vora findings.proposal.file.not_allowed
+exits 1 vora findings propose $F reopen --json
+stderr '"code":"not_allowed"'
+
+# Wrong flags never reach Vora.
+exits 2 vora findings propose $F
+stderr 'propose takes a finding and a decision'
+exits 2 vora findings propose $F confirm --reason x
+stderr 'unknown decision "confirm": use dismiss, accept, conditional or reopen'
+exits 2 vora findings propose $F accept
+stderr 'accept needs --reason'
+exits 2 vora findings propose $F dismiss --reason x
+stderr 'dismiss needs --reason-code'
+exits 2 vora findings propose $F dismiss --reason x --reason-code rule
+stderr 'unknown reason code "rule"'
+exits 2 vora findings propose $F accept --reason x --reason-code duplicate
+stderr '--reason-code goes with dismiss'
+exits 2 vora findings propose $F conditional --reason x
+stderr 'conditional needs --condition'
+exits 2 vora findings propose $F accept --reason x --condition y
+stderr '--condition goes with conditional'
+exits 2 vora findings propose $F accept --reason x --evidence y --evidence-file evidence.txt
+stderr 'give one of --evidence and --evidence-file'
+
+# Evidence asked for and empty isn't left out in silence.
+exits 2 vora findings propose $F accept --reason x --evidence-file empty.txt
+stderr 'the evidence is empty'
+exits 2 vora findings propose $F accept --reason x --evidence ''
+stderr 'the evidence is empty'
+
+-- empty.txt --
+
+-- evidence.txt --
+line one
+line two

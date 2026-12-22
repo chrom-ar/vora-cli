@@ -1,0 +1,22 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/export",
+    "query": [
+      [
+        "format",
+        "csv"
+      ],
+      [
+        "status",
+        "open"
+      ]
+    ]
+  },
+  "response": {
+    "body": "id,repository,severity,category,status,title,file_path,line_start,line_end,ref,pull_request,inserted_at,status_changed_at,decided_by,status_reason,fingerprint,web_url,group,status_reason_code,review_at,owner,severity_reported\r\nef4100fb-d25c-4b63-a58b-89f3a971d751,acme/api,info,other,open,Log line leaks a token,lib/auth.ex,14,14,master,,2026-12-05T12:00:00Z,,,,,http://vora.test/findings/ef4100fb-d25c-4b63-a58b-89f3a971d751,,,,,\r\nc238366c-b596-4e73-9e72-f712d017d107,acme/api,low,auth,open,Missing\u001b[2J role check,lib/auth.ex,14,14,master,,2026-12-05T12:00:00Z,,,,,http://vora.test/findings/c238366c-b596-4e73-9e72-f712d017d107,,,,,\r\nbf080ece-d648-451c-8efb-0cf6a305b16a,acme/api,high,credentials,dismissed,Old key in a test,lib/auth.ex,14,14,master,,2026-12-05T12:00:00Z,2026-12-05T12:00:00Z,,Noise,,http://vora.test/findings/bf080ece-d648-451c-8efb-0cf6a305b16a,,false_positive,,,\r\n3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1,acme/api,high,injection,open,User input reaches a shell,lib/app/shell.ex,12,14,master,,2026-12-05T12:00:00Z,,,,,http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1,,,,,\r\n",
+    "headers": {},
+    "status": 200
+  }
+}

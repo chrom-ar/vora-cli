@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": {
+      "name": "Shell"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Your role doesn't allow this."
+      }
+    },
+    "headers": {},
+    "status": 403
+  }
+}

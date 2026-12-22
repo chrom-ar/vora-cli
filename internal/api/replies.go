@@ -2,19 +2,36 @@ package api
 
 import (
 	"context"
-	"net/http"
+	"strings"
 )
 
-// Proposal is the decision Vora read in a merge request thread's reply,
-// waiting for a person.
+// Proposal is a decision waiting for a person: read by Vora in a merge
+// request thread's reply, or filed by an agent.
 type Proposal struct {
 	ID          string  `json:"id"`
 	Decision    string  `json:"decision"` // dismiss, accept, conditional or reopen
+	Provider    string  `json:"provider"` // The thread's host, carried or agent.
 	ReasonCode  string  `json:"reason_code"`
 	Reason      *string `json:"reason"`    // nil for a private repository.
 	Condition   *string `json:"condition"` // nil for a private repository.
+	Evidence    *string `json:"evidence"`  // An agent's, on a finding read on its own.
 	AuthorLogin string  `json:"author_login"`
 	PostedAt    string  `json:"posted_at"`
+}
+
+// Author names who proposed it: @login, or a token by its name.
+func (p *Proposal) Author() string { return author(p.AuthorLogin) }
+
+// Author names who replied: @login, or a token by its name.
+func (r *Reply) Author() string { return author(r.AuthorLogin) }
+
+// author is login with an @, unless it is a token's name ("agent:
+// laptop"), which holds a space as no login does.
+func author(login string) string {
+	if login == "" || strings.Contains(login, " ") {
+		return login
+	}
+	return "@" + strings.TrimPrefix(login, "@")
 }
 
 // Reply is one reply left in the thread Vora opened for a finding.
@@ -40,22 +57,19 @@ func (t *Tenant) Replies(ctx context.Context, id string) ([]Reply, []byte, error
 	return out.Data, raw, nil
 }
 
+// Propose is POST /findings/<id>/proposal: a decision filed for a person
+// to make; the finding doesn't change.
+func (t *Tenant) Propose(ctx context.Context, id string, body map[string]any) (*Finding, []byte, error) {
+	return t.changeFinding(ctx, id, "proposal", body)
+}
+
 // ApplyProposal is POST /findings/<id>/proposal/apply: the proposed
 // change, made as the caller.
 func (t *Tenant) ApplyProposal(ctx context.Context, id string) (*Finding, []byte, error) {
-	return t.proposal(ctx, id, "apply")
+	return t.changeFinding(ctx, id, "proposal/apply", nil)
 }
 
 // IgnoreProposal is POST /findings/<id>/proposal/ignore.
 func (t *Tenant) IgnoreProposal(ctx context.Context, id string) (*Finding, []byte, error) {
-	return t.proposal(ctx, id, "ignore")
-}
-
-func (t *Tenant) proposal(ctx context.Context, id, action string) (*Finding, []byte, error) {
-	var f Finding
-	raw, err := t.Client.Send(ctx, http.MethodPost, t.Path("/findings/"+Seg(id)+"/proposal/"+action), nil, map[string]any{}, &f)
-	if err != nil {
-		return nil, nil, err
-	}
-	return &f, raw, nil
+	return t.changeFinding(ctx, id, "proposal/ignore", nil)
 }

@@ -9,14 +9,15 @@ import (
 
 // Profile is a team's part of the workspace: what it owns and who is on it.
 type Profile struct {
-	ID           string       `json:"id"`
-	Name         string       `json:"name"`
-	Scope        []ScopeEntry `json:"scope"`
-	Repositories int          `json:"repositories"`
-	Members      []Member     `json:"members"`
-	Context      *string      `json:"context"`
-	StatusGate   *string      `json:"status_gate"` // nil follows each repository.
-	WebURL       string       `json:"web_url"`
+	ID            string         `json:"id"`
+	Name          string         `json:"name"`
+	Scope         []ScopeEntry   `json:"scope"`
+	Repositories  int            `json:"repositories"`
+	Members       []Member       `json:"members"`
+	Context       *string        `json:"context"`
+	StatusGate    *string        `json:"status_gate"` // nil follows each repository.
+	WebURL        string         `json:"web_url"`
+	SeverityRules []SeverityRule `json:"severity_rules"`
 
 	Raw json.RawMessage `json:"-"`
 }
@@ -42,6 +43,35 @@ type ProfileRef struct {
 type ScopeEntry struct {
 	Repository string   `json:"repository"`
 	Paths      []string `json:"paths"`
+}
+
+// SeverityRule sets the severity of a profile's findings of a category
+// (or any), in some paths or, with none, anywhere.
+type SeverityRule struct {
+	Category string   `json:"category"`
+	Paths    []string `json:"paths"`
+	Severity string   `json:"severity"`
+
+	raw json.RawMessage
+}
+
+// UnmarshalJSON decodes a rule and keeps its JSON, to send it back whole.
+func (r *SeverityRule) UnmarshalJSON(b []byte) error {
+	type plain SeverityRule
+	if err := json.Unmarshal(b, (*plain)(r)); err != nil {
+		return err
+	}
+	r.raw = slices.Clone(b)
+	return nil
+}
+
+// MarshalJSON is the rule as Vora sent it, or a new one's fields.
+func (r SeverityRule) MarshalJSON() ([]byte, error) {
+	if r.raw != nil {
+		return r.raw, nil
+	}
+	type plain SeverityRule
+	return json.Marshal(plain(r))
 }
 
 // Member is someone on a profile.
@@ -76,7 +106,7 @@ func (t *Tenant) CreateProfile(ctx context.Context, body map[string]any) (*Profi
 }
 
 // UpdateProfile is PATCH /profiles/<id> with any of name, scope, context,
-// status_gate.
+// status_gate, severity_rules.
 func (t *Tenant) UpdateProfile(ctx context.Context, id string, body map[string]any) (*Profile, []byte, error) {
 	return t.profile(ctx, http.MethodPatch, "/profiles/"+Seg(id), body)
 }

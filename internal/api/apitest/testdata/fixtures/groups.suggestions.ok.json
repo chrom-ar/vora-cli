@@ -1,0 +1,30 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups/suggestions",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "category": "credentials",
+          "cwe": null,
+          "finding_ids": [
+            "4a1d2c3e-1111-4111-8111-111111111111",
+            "4a1d2c3e-2222-4222-8222-222222222222"
+          ],
+          "findings": 2,
+          "group_id": null,
+          "key": "c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff",
+          "repositories": 1,
+          "title": "Hardcoded AWS key in config.py"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

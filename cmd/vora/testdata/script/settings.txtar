@@ -1,0 +1,93 @@
+# vora settings: how the workspace decides.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora acceptance_policy.show.ok sweep.show.ok reply_trust.show.authors
+exits 0 vora settings
+stdout '^Max acceptance   no limit$'
+stdout '^Weekly sweep     on$'
+stdout '^Trust replies    off$'
+stdout '^Ignored authors  atlantis-bot, renovate$'
+exits 0 vora settings --json
+stdout '"acceptance_policy": \{'
+stdout '"max_days": null'
+stdout '"reply_trust": \{'
+
+# What a role may not read doesn't hide the rest; nothing at all is a refusal.
+fake-vora acceptance_policy.show.ok sweep.show.forbidden reply_trust.show.forbidden
+exits 0 vora settings
+stdout '^Weekly sweep     not allowed$'
+stdout '^Max acceptance   no limit$'
+exits 0 vora settings --json
+stdout '"sweep": null'
+fake-vora acceptance_policy.show.forbidden sweep.show.forbidden reply_trust.show.forbidden
+exits 1 vora settings
+stderr 'to let you read settings'
+
+fake-vora repository_reply_trust.show.ok
+exits 0 vora settings --repo RepApi7Kq2Xp
+stdout '^Trust replies    inherit \(applies: off\)$'
+exits 0 vora settings --repo RepApi7Kq2Xp --json
+stdout '"effective": false'
+
+# Only what's given is sent and shown.
+fake-vora acceptance_policy.update.ok sweep.update.ok
+exits 0 vora settings edit --max-acceptance 90 --sweep off
+stdout '^Max acceptance   90 days$'
+stdout '^Weekly sweep     off$'
+! stdout 'Trust'
+fake-vora acceptance_policy.update.none
+exits 0 vora settings edit --max-acceptance none --json
+stdout '"max_days": null'
+! stdout sweep
+
+# One refused after another was changed says so.
+fake-vora acceptance_policy.update.ok sweep.update.forbidden
+exits 1 vora settings edit --max-acceptance 90 --sweep off
+stderr '^warning: changed before the error: max acceptance: 90 days$'
+stderr 'to let you change settings'
+! stdout .
+
+# Trusting replies hands over decisions, so it needs a yes.
+exits 2 vora settings edit --trust-replies on
+stderr '--trust-replies on needs --yes when it can''t ask'
+fake-vora reply_trust.update.ok
+exits 0 vora settings edit --trust-replies on --yes
+stdout '^Trust replies    on$'
+
+# Authors: the list Vora has, changed.
+fake-vora reply_trust.show.authors reply_trust.update.authors
+exits 0 vora settings edit --ignore-author @CI-bot --unignore-author Renovate --ignore-author atlantis-bot
+stdout '^Ignored authors  atlantis-bot, ci-bot$'
+fake-vora reply_trust.show.authors
+exits 2 vora settings edit --unignore-author nobody --sweep off
+stderr 'nobody isn''t ignored'
+
+fake-vora repository_reply_trust.update.ok
+exits 0 vora settings edit --repo RepApi7Kq2Xp --trust-replies off
+stdout '^Trust replies    off \(applies: off\)$'
+fake-vora repository_reply_trust.update.inherit
+exits 0 vora settings edit --repo RepApi7Kq2Xp --trust-replies inherit
+stdout '^Trust replies    inherit \(applies: on\)$'
+
+exits 2 vora settings edit
+stderr 'edit needs at least one of'
+exits 2 vora settings edit --trust-replies inherit
+stderr 'inherit goes with --repo'
+exits 2 vora settings edit --repo RepApi7Kq2Xp --sweep on
+stderr '--repo goes with --trust-replies only'
+exits 2 vora settings edit --max-acceptance 4000
+stderr '1 to 3650 days, or none'
+exits 2 vora settings edit --sweep maybe
+stderr 'unknown sweep "maybe": use on or off'
+exits 2 vora settings nope
+stderr 'unknown action "nope" for settings'
+
+# An empty flag (an unset variable) never widens the change.
+exits 2 vora settings edit --repo '' --trust-replies on --yes
+stderr '--repo is empty'
+exits 2 vora settings --repo ''
+stderr '--repo is empty'
+exits 2 vora settings edit --max-acceptance '' --sweep on
+stderr '--max-acceptance is empty'

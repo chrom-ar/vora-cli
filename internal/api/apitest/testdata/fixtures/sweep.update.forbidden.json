@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": {
+      "enabled": false
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/sweep",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Your role doesn't allow this."
+      }
+    },
+    "headers": {},
+    "status": 403
+  }
+}

@@ -183,7 +183,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	add("start", newLoginCmd(a), newLogoutCmd(a), newWhoamiCmd(a), newUseCmd(a))
 	add("places", newOrgsCmd(a), newWorkspacesCmd(a))
-	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newRulesCmd(a), newProfilesCmd(a), newContextCmd(a), newWebhooksCmd(a), newProverCmd(a))
+	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newGroupsCmd(a), newRulesCmd(a), newProfilesCmd(a), newContextCmd(a), newSettingsCmd(a), newWebhooksCmd(a), newProverCmd(a))
 	add("more", newVersionCmd(a))
 	root.SetHelpCommandGroupID("more")
 	root.SetCompletionCommandGroupID("more")
@@ -297,6 +297,17 @@ func actions(cmd *cobra.Command) string {
 }
 
 // oneOf is a usage error unless value is one of allowed.
+// notEmpty refuses the named flags given with an empty value: an unset
+// variable must not read as the flag left out.
+func notEmpty(cmd *cobra.Command, names ...string) error {
+	for _, name := range names {
+		if f := cmd.Flags().Lookup(name); f.Changed && strings.TrimSpace(f.Value.String()) == "" {
+			return usageError{fmt.Errorf("--%s is empty", name)}
+		}
+	}
+	return nil
+}
+
 func oneOf(what, value string, allowed ...string) error {
 	if value == "" || slices.Contains(allowed, value) {
 		return nil
@@ -305,6 +316,10 @@ func oneOf(what, value string, allowed ...string) error {
 }
 
 func unknown(what, value string, allowed []string) error {
-	return usageError{fmt.Errorf("unknown %s %q: use %s or %s", what, value,
-		strings.Join(allowed[:len(allowed)-1], ", "), allowed[len(allowed)-1])}
+	last := len(allowed) - 1
+	use := allowed[last]
+	if last > 0 {
+		use = strings.Join(allowed[:last], ", ") + " or " + use
+	}
+	return usageError{fmt.Errorf("unknown %s %q: use %s", what, value, use)}
 }

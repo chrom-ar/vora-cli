@@ -162,14 +162,14 @@ func TestFindingsAndChanges(t *testing.T) {
 	if explanation != "Opened." || suggestion != "Escape it." || len(tests) != 1 || len(controls) != 1 || !strings.Contains(string(evidence), "System.shell") {
 		t.Errorf("prose = %q, %q, %q, %q, %s", explanation, suggestion, tests, controls, evidence)
 	}
-	d, _, err := tr.DismissFinding(context.Background(), id, "Sanitized first", "not_exploitable", false)
+	d, _, err := tr.DismissFinding(context.Background(), id, Dismissal{Reason: "Sanitized first", Code: "not_exploitable"})
 	if err != nil || d.Status != "dismissed" {
 		t.Fatalf("dismiss = %+v, %v", d, err)
 	}
 	if got := f.calls[2].Body; got != `{"reason":"Sanitized first","reason_code":"not_exploitable"}` {
 		t.Errorf("body = %s", got)
 	}
-	a, _, err := tr.AcceptFinding(context.Background(), id, "Known", "", nil)
+	a, _, err := tr.AcceptFinding(context.Background(), id, Acceptance{Reason: "Known"})
 	if err != nil || a.Status != "acknowledged" || f.calls[3].Body != `{"reason":"Known"}` {
 		t.Fatalf("accept = %+v, %s, %v", a, f.calls[3].Body, err)
 	}

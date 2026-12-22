@@ -1,0 +1,28 @@
+{
+  "request": {
+    "body": {
+      "finding_ids": [
+        "c238366c-b596-4e73-9e72-f712d017d107"
+      ],
+      "name": "Role checks",
+      "note": "One middleware is missing."
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "findings": 1,
+      "id": "GrpAuth7Kq2Xb",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "name": "Role checks",
+      "note": "One middleware is missing.",
+      "open": 1,
+      "repositories": 1,
+      "web_url": "http://vora.test/findings?group=GrpAuth7Kq2Xb&view=all"
+    },
+    "headers": {},
+    "status": 201
+  }
+}

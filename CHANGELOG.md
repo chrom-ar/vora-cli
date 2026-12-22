@@ -2,6 +2,36 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- A token that expires during `scans follow`, `findings fixed --wait` or
+  `rules preview --wait` exits 3 with `token_expired` on the newer Vora
+  too.
+- `vora findings export`: every finding the filters match, as CSV or
+  JSON, to stdout or a file (`-o`).
+- `findings accept`, and `dismiss` with `accepted_risk`, take
+  `--review-at` and `--owner`, and say which date and owner Vora kept.
+  `findings list --review due` lists the ones to decide again.
+- `findings resolve --rotated` and `--removed-only` say what happened to
+  a leaked secret; `findings list --rotation pending|done` lists them.
+- `vora findings propose`: ask a person to decide a finding, with the
+  evidence. Made for agents.
+- `vora groups`: list, suggestions, show, create, edit, delete, add and
+  remove; `findings list --group`.
+- `vora settings` shows and edits the longest acceptance, the weekly
+  sweep, and whether merge request replies are trusted.
+- `vora profiles severity` sets the severity of a profile's findings, and
+  `vora repos links` the repositories conditions are also checked on.
+- `findings show` prints the group, owner, review date, new path,
+  severity rule, the context the scan was told, and the service token
+  behind a change.
+- `findings show`, `apply` and `ignore` say "proposal", not "reply", as
+  agents file them too.
+- `profiles create` and `edit --gate none` and `--gate medium` work: they
+  sent values Vora doesn't take.
+- An empty `--repo ''` (an unset variable) is a usage error where it made
+  the change the whole workspace's: `context edit` and `rules create`.
+
 ## 0.5.0
 
 - Tokens from `vora login` now last 90 days. `vora login` and

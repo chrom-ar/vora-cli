@@ -146,6 +146,8 @@ func (a *app) hint(err error) string {
 		if org, fromDefault := a.chooser.Resolved(); fromDefault {
 			return org + " is the default set with vora use; if this token can't see it: vora use <org>"
 		}
+	case apiErrWith(err, "too_many_findings") && apiErrOf(err).Limit > 0:
+		return tooMany(apiErrOf(err))
 	case errors.Is(err, api.ErrReadOnly):
 		return "this token is read-only; create one with write access, or run: vora login"
 	case apiErrWith(err, "scan_in_progress") && apiErrOf(err).ScanID != "":
@@ -184,6 +186,9 @@ func (a *app) reportError(err error) {
 		}
 		if apiErr != nil && apiErr.ScanID != "" {
 			e["scan_id"] = render.Safe(apiErr.ScanID)
+		}
+		if apiErr != nil && apiErr.Limit > 0 {
+			e["count"], e["limit"] = apiErr.Count, apiErr.Limit
 		}
 		if apiErr != nil && len(apiErr.Matches) > 0 {
 			e["matches"] = safeAll(apiErr.Matches)
@@ -240,6 +245,10 @@ func errCode(err error) string {
 	if errors.As(err, &lost) {
 		return lost.Code
 	}
+	var join *channel.JoinError
+	if errors.As(err, &join) {
+		return join.Code
+	}
 	if e := apiErrOf(err); e != nil {
 		return e.Code
 	}
@@ -255,21 +264,34 @@ func safeAll(ss []string) []string {
 	return safe
 }
 
-// whyRevoked is err, or Vora's token_expired when err is the live stream
-// closing for the token: the stream says only "unauthorized", so /me is
-// asked whether the token expired.
+// whyRevoked is err, or a token_expired when err is the live stream
+// closing because the token ended: in the words of /me, which an older
+// Vora's bare "unauthorized" needs, else in vora's own.
 func (a *app) whyRevoked(ctx context.Context, err error) error {
-	if !errors.Is(err, channel.ErrRevoked) || a.session == nil || a.session.token == "" {
+	if !errors.Is(err, channel.ErrRevoked) {
 		return err
 	}
-	c, cerr := a.newClient(a.session.url, a.session.token, a.session.lang)
-	if cerr != nil {
+	if meErr := a.askMe(ctx); errors.Is(meErr, api.ErrTokenExpired) {
+		return meErr
+	}
+	if errCode(err) == "token_expired" {
+		return &api.Error{Status: http.StatusUnauthorized, Code: "token_expired", Message: "the token has expired"}
+	}
+	return err
+}
+
+// askMe is what Vora answers to the session's token, nil when it takes it
+// or there is none to try.
+func (a *app) askMe(ctx context.Context) error {
+	if a.session == nil || a.session.token == "" {
+		return nil
+	}
+	c, err := a.newClient(a.session.url, a.session.token, a.session.lang)
+	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), revokeTimeout)
 	defer cancel()
-	if _, _, meErr := c.Me(ctx); errors.Is(meErr, api.ErrTokenExpired) {
-		return meErr
-	}
+	_, _, err = c.Me(ctx)
 	return err
 }

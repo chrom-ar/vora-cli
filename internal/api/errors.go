@@ -30,6 +30,8 @@ type Error struct {
 	URL        string              // Where the person acts, when Vora says (signature_required).
 	ScanID     string              // The scan already running, with scan_in_progress.
 	Matches    []string            // The full ids an ambiguous prefix starts.
+	Count      int                 // How many findings there were, with too_many_findings.
+	Limit      int                 // The most it takes, with too_many_findings.
 	RetryAfter time.Duration       // From Retry-After, when given.
 }
 

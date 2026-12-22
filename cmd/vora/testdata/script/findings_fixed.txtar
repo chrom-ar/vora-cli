@@ -54,7 +54,7 @@ stdout 'is fixed on feat/export'
 fake-vora findings.fixed.invalid
 exits 2 vora findings fixed $F --ref master
 stderr '^error: That is the default branch: the finding''s own status answers it\.$'
-stderr '^  ref$'
+stderr '^  ref: That is the default branch'
 ! stderr 'vora --help'
 
 # Wrong flags never reach Vora.

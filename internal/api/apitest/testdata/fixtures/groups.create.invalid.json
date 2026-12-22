@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "name": " "
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "name": [
+            "can't be blank"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

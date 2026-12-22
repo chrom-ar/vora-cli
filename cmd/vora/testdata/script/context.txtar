@@ -55,6 +55,9 @@ stdin empty.txt
 exits 2 vora context edit --file -
 stderr 'the text is empty: use --clear to remove it'
 
+exits 2 vora context edit --repo '' --text x
+stderr '--repo is empty'
+
 -- ctx.txt --
 The /internal routes only answer the job scheduler, which runs in a private subnet.
 -- empty.txt --

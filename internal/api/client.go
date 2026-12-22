@@ -23,8 +23,11 @@ const (
 	defaultTimeout    = 30 * time.Second
 	defaultMaxRetries = 2
 	defaultMaxBody    = 32 << 20
-	maxRedirects      = 5
-	maxRetryAfter     = 60 * time.Second
+	// Vora builds an export whole before its first byte.
+	defaultHeaderTimeout = 2 * time.Minute
+	defaultStallTimeout  = 30 * time.Second
+	maxRedirects         = 5
+	maxRetryAfter        = 60 * time.Second
 )
 
 // backoffs are the waits before each retry of a GET.
@@ -41,6 +44,9 @@ type Options struct {
 	Timeout    time.Duration
 	MaxRetries int   // Retries of GETs on network and server errors; negative means none.
 	MaxBody    int64 // Largest answer read.
+	// HeaderTimeout and StallTimeout bound a Stream: until its answer
+	// starts, and between two pieces of its body.
+	HeaderTimeout, StallTimeout time.Duration
 	// NoRetry turns every retry off, 429 included: the device flow
 	// paces itself.
 	NoRetry bool
@@ -101,6 +107,12 @@ func New(opts Options) (*Client, error) {
 	if opts.MaxBody <= 0 {
 		opts.MaxBody = defaultMaxBody
 	}
+	if opts.HeaderTimeout <= 0 {
+		opts.HeaderTimeout = defaultHeaderTimeout
+	}
+	if opts.StallTimeout <= 0 {
+		opts.StallTimeout = defaultStallTimeout
+	}
 	if opts.Sleep == nil {
 		opts.Sleep = Sleep
 	}
@@ -127,7 +139,9 @@ func (c *Client) Send(ctx context.Context, method, path string, q Query, body, o
 			return nil, fmt.Errorf("encoding the request: %w", err)
 		}
 	}
-	data, err := c.do(ctx, method, path, q, payload, "application/json")
+	data, err := c.do(ctx, method, path, q, func(u *url.URL) (*reply, []byte, error) {
+		return c.attempt(ctx, method, u, payload)
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -140,16 +154,16 @@ func (c *Client) Send(ctx context.Context, method, path string, q Query, body, o
 	return data, nil
 }
 
-// do is one logical request: redirects, one 429 retry, and for GETs
-// retries on server and network errors.
-func (c *Client) do(ctx context.Context, method, path string, q Query, payload []byte, accept string) ([]byte, error) {
+// do is one logical request, each try made by attempt: redirects, one 429
+// retry, and for GETs retries on server and network errors.
+func (c *Client) do(ctx context.Context, method, path string, q Query, attempt func(*url.URL) (*reply, []byte, error)) ([]byte, error) {
 	u, err := c.url(path, q)
 	if err != nil {
 		return nil, err
 	}
 	redirects, failures, rateRetried := 0, 0, false
 	for {
-		resp, data, err := c.attempt(ctx, method, u, payload, accept)
+		resp, data, err := attempt(u)
 		if err != nil {
 			var e *Error
 			if method == http.MethodGet && errors.As(err, &e) && e.Code == "network" && failures < c.o.MaxRetries {
@@ -207,32 +221,14 @@ type reply struct {
 
 // attempt sends the request once. A network failure is an *Error with
 // code "network"; a cancelled ctx is ctx's error.
-func (c *Client) attempt(ctx context.Context, method string, u *url.URL, payload []byte, accept string) (*reply, []byte, error) {
+func (c *Client) attempt(ctx context.Context, method string, u *url.URL, payload []byte) (*reply, []byte, error) {
 	actx, cancel := context.WithTimeout(ctx, c.o.Timeout)
 	defer cancel()
 
-	var body io.Reader
-	if payload != nil {
-		body = bytes.NewReader(payload)
-	}
-	req, err := http.NewRequestWithContext(actx, method, u.String(), body)
+	req, err := c.request(actx, method, u, payload)
 	if err != nil {
-		return nil, nil, fmt.Errorf("building %s %s: %w", method, u.Path, err)
+		return nil, nil, err
 	}
-	req.Header.Set("Accept", accept)
-	if payload != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	if c.o.UserAgent != "" {
-		req.Header.Set("User-Agent", c.o.UserAgent)
-	}
-	if c.o.Lang != "" {
-		req.Header.Set("Accept-Language", c.o.Lang)
-	}
-	if c.o.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.o.Token.Reveal())
-	}
-
 	start := time.Now()
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -249,6 +245,33 @@ func (c *Client) attempt(ctx context.Context, method string, u *url.URL, payload
 		return nil, nil, &Error{Status: resp.StatusCode, Code: "http_error", Message: "Vora's answer is too large"}
 	}
 	return &reply{StatusCode: resp.StatusCode, Header: resp.Header}, data, nil
+}
+
+// request is a request to u with Vora's headers and the token.
+func (c *Client) request(ctx context.Context, method string, u *url.URL, payload []byte) (*http.Request, error) {
+	var body io.Reader
+	if payload != nil {
+		body = bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), body)
+	if err != nil {
+		return nil, fmt.Errorf("building %s %s: %w", method, u.Path, err)
+	}
+	req.Header.Set("Accept", "application/json")
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.o.UserAgent != "" {
+		req.Header.Set("User-Agent", c.o.UserAgent)
+	}
+	if c.o.Lang != "" {
+		req.Header.Set("Accept-Language", c.o.Lang)
+	}
+	if c.o.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.o.Token.Reveal())
+	}
+
+	return req, nil
 }
 
 func (c *Client) networkError(ctx, actx context.Context, err error) error {
@@ -321,6 +344,8 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		URL     string   `json:"url"`
 		ScanID  string   `json:"scan_id"`
 		Matches []string `json:"matches"`
+		Count   int      `json:"count"`
+		Limit   int      `json:"limit"`
 	}
 	var rfc string
 	switch {
@@ -328,6 +353,7 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		e.Code = ""
 	case json.Unmarshal(env.Error, &obj) == nil && obj.Message != "":
 		e.Code, e.Message, e.Fields, e.URL, e.ScanID, e.Matches = obj.Code, obj.Message, map[string][]string(obj.Fields), obj.URL, obj.ScanID, obj.Matches
+		e.Count, e.Limit = obj.Count, obj.Limit
 		if e.Code == "" {
 			e.Code = "http_error"
 		}

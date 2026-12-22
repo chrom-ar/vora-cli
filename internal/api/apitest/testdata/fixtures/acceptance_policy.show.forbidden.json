@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/acceptance-policy",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Your role doesn't allow this."
+      }
+    },
+    "headers": {},
+    "status": 403
+  }
+}

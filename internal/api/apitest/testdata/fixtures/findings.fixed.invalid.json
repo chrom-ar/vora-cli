@@ -14,9 +14,11 @@
     "body": {
       "error": {
         "code": "invalid",
-        "fields": [
-          "ref"
-        ],
+        "fields": {
+          "ref": [
+            "That is the default branch: the finding's own status answers it."
+          ]
+        },
         "message": "That is the default branch: the finding's own status answers it."
       }
     },

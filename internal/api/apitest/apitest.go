@@ -34,7 +34,7 @@ type Fixture struct {
 		Status  int               `json:"status"`
 		Headers map[string]string `json:"headers"`
 		// Body is the JSON answer, or a JSON string holding the raw
-		// answer when Content-Type is not JSON.
+		// answer of a route that doesn't answer JSON.
 		Body json.RawMessage `json:"body"`
 	} `json:"response"`
 }
@@ -145,16 +145,14 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(k, s.rewrite(v))
 	}
 	out := []byte(s.rewrite(string(f.Response.Body)))
-	if ct := w.Header().Get("Content-Type"); ct == "" {
-		if len(out) > 0 {
-			w.Header().Set("Content-Type", "application/json")
-		}
-	} else if !strings.HasPrefix(ct, "application/json") {
-		var raw string
-		if err := json.Unmarshal(out, &raw); err != nil {
-			s.t.Errorf("apitest: %s: a %s body must be a JSON string", f.Name, ct)
-		}
+	var raw string
+	if bytes.HasPrefix(out, []byte(`"`)) && json.Unmarshal(out, &raw) == nil {
 		out = []byte(raw)
+		if w.Header().Get("Content-Type") == "" {
+			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		}
+	} else if len(out) > 0 && w.Header().Get("Content-Type") == "" {
+		w.Header().Set("Content-Type", "application/json")
 	}
 	w.WriteHeader(f.Response.Status)
 	if f.Response.Status != http.StatusNoContent && len(out) > 0 && string(out) != "null" {

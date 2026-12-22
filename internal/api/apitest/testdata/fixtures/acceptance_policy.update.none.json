@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": {
+      "max_days": null
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/acceptance-policy",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "max_days": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

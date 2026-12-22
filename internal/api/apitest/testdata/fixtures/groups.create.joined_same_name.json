@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "name": "AWS keys",
+      "suggestion": "c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "findings": 3,
+      "id": "GrpKeys7Kq2Xa",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "name": "AWS keys",
+      "note": null,
+      "open": 1,
+      "repositories": 1,
+      "web_url": "http://vora.test/findings?group=GrpKeys7Kq2Xa&view=all"
+    },
+    "headers": {},
+    "status": 201
+  }
+}

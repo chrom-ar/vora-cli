@@ -1,0 +1,37 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/groups",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "findings": 1,
+          "id": "GrpKeys7Kq2Xa",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "name": "Injection",
+          "note": null,
+          "open": 1,
+          "repositories": 1,
+          "web_url": "http://vora.test/findings?group=GrpKeys7Kq2Xa&view=all"
+        },
+        {
+          "findings": 1,
+          "id": "GrpTwin7Kq2Xb",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "name": "injection",
+          "note": null,
+          "open": 1,
+          "repositories": 1,
+          "web_url": "http://vora.test/findings?group=GrpKeys7Kq2Xa&view=all"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

@@ -298,21 +298,26 @@ func TestEndLineSaysKeptApart(t *testing.T) {
 }
 
 // A follow that outlives its token says it expired, not that it was
-// revoked: Vora's stream says only "unauthorized", so vora asks /me.
+// revoked, whether the stream says so or, on an older Vora, only
+// "unauthorized", when vora asks /me.
 func TestFollowTokenExpired(t *testing.T) {
-	v := newLiveVora(t, channeltest.Options{})
-	f := startFollow(t, v, instant, "--json")
-	joined(t, v)
-	filled(t, v)
-	v.mu.Lock()
-	v.expired = true
-	v.mu.Unlock()
-	pushRaw(t, v, "access_lost", `{"error":{"code":"unauthorized"}}`)
-	if code := f.exit(); code != ExitAuth {
-		t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
-	}
-	if !strings.Contains(f.stderr.String(), `"code":"token_expired"`) || !strings.Contains(f.stderr.String(), "This token has expired") {
-		t.Errorf("stderr = %q", f.stderr.String())
+	for _, code := range []string{"unauthorized", "token_expired"} {
+		t.Run(code, func(t *testing.T) {
+			v := newLiveVora(t, channeltest.Options{})
+			f := startFollow(t, v, instant, "--json")
+			joined(t, v)
+			filled(t, v)
+			v.mu.Lock()
+			v.expired = true
+			v.mu.Unlock()
+			pushRaw(t, v, "access_lost", `{"error":{"code":"`+code+`"}}`)
+			if code := f.exit(); code != ExitAuth {
+				t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
+			}
+			if !strings.Contains(f.stderr.String(), `"code":"token_expired"`) || !strings.Contains(f.stderr.String(), "This token has expired") {
+				t.Errorf("stderr = %q", f.stderr.String())
+			}
+		})
 	}
 }
 

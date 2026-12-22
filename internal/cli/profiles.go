@@ -18,7 +18,7 @@ func newProfilesCmd(a *app) *cobra.Command {
 	return group("profiles", "Teams' parts of the workspace: what they own, who decides there",
 		"  vora profiles list\n  vora profiles show DevOps\n  vora profiles members DevOps --add luis@acme.example",
 		newProfilesListCmd(a), newProfilesShowCmd(a), newProfilesCreateCmd(a), newProfilesEditCmd(a),
-		newProfilesDeleteCmd(a), newProfilesMembersCmd(a), newProfilesModeCmd(a))
+		newProfilesDeleteCmd(a), newProfilesMembersCmd(a), newProfilesSeverityCmd(a), newProfilesModeCmd(a))
 }
 
 // matchProfile is the profile ref names: its id exactly, else its name
@@ -76,14 +76,29 @@ func parseScopes(ss []string) ([]api.ScopeEntry, error) {
 	return out, nil
 }
 
+// gates are the merge gates as vora names them, and as Vora does.
+func gates() map[string]string {
+	return map[string]string{"none": "never", "high": "high", "medium": "high_medium", "any": "any"}
+}
+
+// gateName is Vora's gate as --gate takes it.
+func gateName(gate string) string {
+	for name, g := range gates() {
+		if g == gate {
+			return name
+		}
+	}
+	return gate
+}
+
 // gateValue is --gate as Vora takes it: repository is nil, following
 // each repository's own.
 func gateValue(s string) (any, error) {
-	switch s {
-	case "none", "high", "medium", "any":
-		return s, nil
-	case "repository":
+	if s == "repository" {
 		return nil, nil
+	}
+	if gate, ok := gates()[s]; ok {
+		return gate, nil
 	}
 	return nil, usageError{fmt.Errorf("unknown gate %q: none, high, medium, any, or repository", s)}
 }
@@ -134,7 +149,7 @@ func gateText(g *string) string {
 	if g == nil {
 		return "-"
 	}
-	return *g
+	return gateName(*g)
 }
 
 func newProfilesListCmd(a *app) *cobra.Command {
@@ -222,6 +237,9 @@ func (a *app) printProfile(p *api.Profile) {
 		[2]string{"Gate", cmpGate(p.StatusGate)}, [2]string{"Context", ctxText},
 		[2]string{"URL", p.WebURL}, [2]string{"Id", p.ID})
 	a.fields(fields)
+	if len(p.SeverityRules) > 0 {
+		a.out("\n%s", severityTable(p.SeverityRules))
+	}
 	if len(p.Members) == 0 {
 		a.out("\nNo one yet: vora profiles members %s --add <email>", render.Safe(p.ID))
 		return
@@ -233,7 +251,7 @@ func cmpGate(g *string) string {
 	if g == nil {
 		return "each repository's own"
 	}
-	return *g
+	return gateName(*g)
 }
 
 // profileFields are the flags create and edit share.

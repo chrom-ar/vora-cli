@@ -24,4 +24,28 @@ stderr 'unknown repository status "bogus": use active, disconnected, archived or
 
 # repos alone needs an action.
 exits 2 vora repos
-stderr '^error: repos needs an action: list$'
+stderr '^error: repos needs an action: links, list$'
+
+# Where its accepted conditions are also checked.
+fake-vora repository_links.show.ok
+exits 0 vora repos links RepApi7Kq2Xp
+stdout '^No linked repositories\.$'
+fake-vora repository_links.show.ok repository_links.update.ok
+exits 0 vora repos links RepApi7Kq2Xp --add RepWeb7Kq2Xq
+stdout '^acme/web$'
+fake-vora repository_links.show.web repository_links.update.both
+exits 0 vora repos links RepApi7Kq2Xp --add RepDep7Kq2Xr --add RepWeb7Kq2Xq
+stdout '^acme/in'
+! stdout '\x1b'
+fake-vora repository_links.show.web repository_links.update.none
+exits 0 vora repos links RepApi7Kq2Xp --remove RepWeb7Kq2Xq
+fake-vora repository_links.show.web
+exits 2 vora repos links RepApi7Kq2Xp --remove RepDep7Kq2Xr
+stderr 'RepDep7Kq2Xr isn''t linked'
+fake-vora repository_links.update.ok
+exits 0 vora repos links RepApi7Kq2Xp --set RepWeb7Kq2Xq --json
+stdout '"full_name": "acme/web"'
+fake-vora repository_links.update.none
+exits 0 vora repos links RepApi7Kq2Xp --clear
+exits 2 vora repos links RepApi7Kq2Xp --clear --add RepWeb7Kq2Xq
+stderr '--set and --clear each go alone'

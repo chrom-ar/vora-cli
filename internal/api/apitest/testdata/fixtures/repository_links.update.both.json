@@ -1,0 +1,29 @@
+{
+  "request": {
+    "body": {
+      "linked": [
+        "RepWeb7Kq2Xq",
+        "RepDep7Kq2Xr"
+      ]
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/links",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "linked": [
+        {
+          "full_name": "acme/in\u001b[2Jfra",
+          "id": "RepDep7Kq2Xr"
+        },
+        {
+          "full_name": "acme/web",
+          "id": "RepWeb7Kq2Xq"
+        }
+      ]
+    },
+    "headers": {},
+    "status": 200
+  }
+}

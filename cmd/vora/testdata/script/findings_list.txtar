@@ -54,7 +54,7 @@ stdout 'needs leave to read profiles'
 
 # findings alone needs an action.
 exits 2 vora findings
-stderr '^error: findings needs an action: accept, apply, dismiss, fixed, ignore, list, proof, prove, reopen, replies, resolve, show$'
+stderr '^error: findings needs an action: accept, apply, dismiss, export, fixed, ignore, list, proof, propose, prove, reopen, replies, resolve, show$'
 
 # --scope lists the findings kept apart for a branch or a commit.
 fake-vora findings.list.scoped
@@ -71,4 +71,26 @@ stderr '--since takes a date \(2026-12-01\), a time \(RFC 3339\) or a duration b
 exits 2 vora findings list --repo acme/api --pull-request 0
 stderr '--pull-request takes a number from 1'
 exec vora findings list --help
-stdout 'With --updated-since, every status is listed, oldest change first'
+stdout 'With --updated-since, --group, --rotation or --review, every status is'
+
+# One group's, secrets still to rotate, and risks due for review: in every
+# status, as those are rarely open.
+fake-vora groups.list.ok findings.list.group
+exits 0 vora findings list --group injection
+stdout '^ef4100fb '
+fake-vora findings.list.rotation
+exits 0 vora findings list --rotation pending
+stdout '^ef4100fb '
+fake-vora findings.list.review
+exits 0 vora findings list --review due --severity high
+stdout '^ef4100fb '
+exits 2 vora findings list --rotation maybe
+stderr 'unknown rotation "maybe"'
+exits 2 vora findings list --review soon
+stderr 'unknown review "soon"'
+fake-vora groups.list.ok
+exits 1 vora findings list --group Nope
+stderr 'no group Nope in this workspace: run vora groups list'
+fake-vora groups.list.same_name
+exits 2 vora findings list --group Injection
+stderr 'several groups are named Injection: use an id: GrpKeys7Kq2Xa, GrpTwin7Kq2Xb'

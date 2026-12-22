@@ -1,0 +1,46 @@
+# vora findings export: every finding the filters match, as a file.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+# Vora's bytes as they are, CRLF and all; open ones unless --status says.
+fake-vora findings.export.csv.open
+exits 0 vora findings export
+stdout '^id,repository,severity,category,status,'
+stdout '\r\n'
+stdout 'Missing\x1b\[2J role check'
+! stderr .
+
+# To a file: nothing on stdout, and the file only once it's whole.
+exits 0 vora findings export -o out.csv
+! stdout .
+stderr '^Wrote out\.csv$'
+grep '^id,repository' out.csv
+
+fake-vora findings.export.json.high
+exits 0 vora findings export --format json --severity high
+stdout '"data":'
+exits 0 vora findings export --json --severity high
+stdout '"data":'
+
+# Too many: Vora's words, the numbers, and what to do. An older file stays.
+fake-vora findings.export.too_many.open
+cp old.csv kept.csv
+exits 1 vora findings export -o kept.csv
+stderr '^error: More findings match than one export holds'
+stderr '10004 findings match and one export holds 10000: narrow it with --repo, --severity or --since'
+cmp kept.csv old.csv
+exits 1 vora findings export --format csv -o other.csv
+! exists other.csv
+fake-vora findings.export.too_many
+exits 1 vora findings export --format json --status all --json
+stderr '"count":10004'
+stderr '"limit":10000'
+
+exits 2 vora findings export --format csv --json
+stderr '--json is --format json'
+exits 2 vora findings export --format xml
+stderr 'unknown format "xml"'
+
+-- old.csv --
+old

@@ -67,3 +67,25 @@ stdout '^Pull request #42 Sanitize\x{FFFD}\[2J input$'
 stdout '^Fingerprint  fp_9c2e41$'
 stdout '^Updated      '
 ! stdout '\x1b'
+
+# A service token's change names the token.
+fake-vora findings.show.status_token
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^Changed by   triage \(service token\)$'
+
+# Its group, owner (by id: Vora has no name for them), review date, new
+# place, severity as a profile's rule set it, and what the scan was told.
+fake-vora findings.show.review
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^Severity     low \(a profile''s rule; reviewers said high\)$'
+stdout '^Group        AWS\x{FFFD}\[2J keys$'
+stdout '^Owner        UsrLuis7Kq2Xb$'
+stdout '^Review by    2027-03-01$'
+stdout '^Moved to     lib/app/new\x{FFFD}\[2J/shell\.ex$'
+stdout '^Anchor       the reviewer''s: not found in the file$'
+stdout '^CONTEXT$'
+stdout '^The scan ran without it: its enclave image predates contexts\.$'
+stdout '^- workspace \(cut\)$'
+stdout '^- file \.vora/context\.md \(too_large\)$'
+stdout '^A reviewer lowered the severity on workspace: The shell is\x{FFFD}\[2J internal\.$'
+! stdout '\x1b'

@@ -339,7 +339,7 @@ func TestDropReconnectsAndFillsTheGap(t *testing.T) {
 
 // Losing access ends it, matching what each code means.
 func TestAccessLostEnds(t *testing.T) {
-	for code, want := range map[string]error{"unauthorized": channel.ErrRevoked, "not_found": api.ErrNotFound, "forbidden": api.ErrForbidden} {
+	for code, want := range map[string]error{"unauthorized": channel.ErrRevoked, "token_expired": channel.ErrRevoked, "not_found": api.ErrNotFound, "forbidden": api.ErrForbidden} {
 		t.Run(code, func(t *testing.T) {
 			noLeaks(t)
 			srv := channeltest.New(t, channeltest.Options{Token: token})

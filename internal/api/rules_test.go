@@ -13,7 +13,7 @@ func TestFindingNewKeys(t *testing.T) {
 	tr, _ := tenant(t, map[string][]*answer{
 		"POST " + wsPath + "/findings/3f1c9a52/resolve": {ok(body(t, "findings.resolve.ok"))},
 	})
-	f, _, err := tr.ResolveFinding(context.Background(), "3f1c9a52", "Patched in !42")
+	f, _, err := tr.ResolveFinding(context.Background(), "3f1c9a52", "Patched in !42", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,10 +27,10 @@ func TestResolveSendsReason(t *testing.T) {
 		"POST " + wsPath + "/findings/3f1c9a52/resolve": {ok(body(t, "findings.resolve.ok")), ok(body(t, "findings.resolve.ok"))},
 	})
 	ctx := context.Background()
-	if _, _, err := tr.ResolveFinding(ctx, "3f1c9a52", "Patched in !42"); err != nil {
+	if _, _, err := tr.ResolveFinding(ctx, "3f1c9a52", "Patched in !42", ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := tr.ResolveFinding(ctx, "3f1c9a52", ""); err != nil {
+	if _, _, err := tr.ResolveFinding(ctx, "3f1c9a52", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if f.calls[0].Body != `{"reason":"Patched in !42"}` || f.calls[1].Body != `{}` {
@@ -43,11 +43,11 @@ func TestDismissWithRule(t *testing.T) {
 		"POST " + wsPath + "/findings/3f1c9a52/dismiss": {ok(body(t, "findings.dismiss.rule.ok")), ok(body(t, "findings.dismiss.rule.ok"))},
 	})
 	ctx := context.Background()
-	d, _, err := tr.DismissFinding(ctx, "3f1c9a52", "Scripts under db/seeds only run against local databases", "false_positive", true)
+	d, _, err := tr.DismissFinding(ctx, "3f1c9a52", Dismissal{Reason: "Scripts under db/seeds only run against local databases", Code: "false_positive", Rule: true})
 	if err != nil || d.Rule == nil || d.Rule.Kind != "exact_anchor" || d.Rule.FilePath != "lib/app/shell.ex" || d.Status != "dismissed" {
 		t.Fatalf("dismissed = %+v, %v", d, err)
 	}
-	if _, _, err := tr.DismissFinding(ctx, "3f1c9a52", "r", "duplicate", false); err != nil {
+	if _, _, err := tr.DismissFinding(ctx, "3f1c9a52", Dismissal{Reason: "r", Code: "duplicate"}); err != nil {
 		t.Fatal(err)
 	}
 	if want := `{"reason":"Scripts under db/seeds only run against local databases","reason_code":"false_positive","rule":true}`; f.calls[0].Body != want {

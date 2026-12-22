@@ -31,6 +31,7 @@
           "repository": "acme/web"
         }
       ],
+      "severity_rules": [],
       "status_gate": null,
       "updated_at": "2026-12-05T12:00:00Z",
       "web_url": "http://vora.test/settings/profiles/PrfQuality7Kq"

@@ -158,3 +158,6 @@ stderr 'unknown findings "sideways": use resolves or near-misses'
 fake-vora rules.show.preview
 exits 0 vora rules show 5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 stdout '^Preview +done$'
+
+exits 2 vora rules create prose x --repo ''
+stderr '--repo is empty'

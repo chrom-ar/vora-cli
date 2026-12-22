@@ -1,0 +1,24 @@
+{
+  "request": {
+    "body": {
+      "ignored_authors": [
+        "atlantis-bot",
+        "ci-bot"
+      ]
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/reply-trust",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "ignored_authors": [
+        "atlantis-bot",
+        "ci-bot"
+      ],
+      "trusted": false
+    },
+    "headers": {},
+    "status": 200
+  }
+}

@@ -129,6 +129,21 @@ vora findings accept 3f1c9a52 --reason 'Reviewed with the platform team' \
 vora findings list --status needs_verification
 ```
 
+Say when an accepted risk is decided again, and who answers for it.
+Accepting again sets both anew, so repeat them.
+
+```sh
+vora findings accept 3f1c9a52 --reason 'Until the migration' --review-at 2027-03-01 --owner ana@acme.example
+vora findings list --review due        # a date within a week, or past
+```
+
+For a leaked secret, say what happened to it:
+
+```sh
+vora findings resolve 3f1c9a52 --rotated       # or --removed-only: still valid
+vora findings list --rotation pending          # fixed, but not rotated
+```
+
 When someone replies in the thread Vora opened on a merge request, Vora
 reads the reply as a decision and waits for you: `findings show` prints
 it, and `findings list` marks the finding with `*`.
@@ -137,6 +152,21 @@ it, and `findings list` marks the finding with `*`.
 vora findings replies 3f1c9a52    # the thread's replies, and what Vora read
 vora findings apply 3f1c9a52      # make the change, as you
 vora findings ignore 3f1c9a52     # leave it
+```
+
+An agent can ask a person to decide instead of deciding. The proposal
+waits like a reply's does; nothing changes until someone applies it.
+
+```sh
+vora findings propose 3f1c9a52 dismiss --reason-code false_positive \
+  --reason 'The value is a bound parameter' --evidence-file evidence.txt
+```
+
+Take them out as a file, with the same filters as `list`, up to 10,000:
+
+```sh
+vora findings export -o findings.csv
+vora findings export --status all --repo acme/api --format json -o api.json
 ```
 
 To keep a copy in step, list what changed since your last run, in any
@@ -162,6 +192,21 @@ organization signs a change, vora says so and gives the page to sign on.
 
 Every list takes `--limit` (1 to 100), `--cursor` (from the `More:` line
 on stderr) and `--all` (every page).
+
+## Groups
+
+A group gathers findings that share one cause, to decide them together.
+Each keeps its own status and history.
+
+```sh
+vora groups suggestions                        # open findings that look alike
+vora groups create 'AWS keys' --suggestion c0ffeec0
+vora groups create 'Role checks' 3f1c9a52 c238366c --note 'One middleware is missing'
+vora groups add 'Role checks' 71992ec0         # remove takes it out
+vora groups show 'Role checks'
+vora findings list --group 'Role checks'       # in every status
+vora groups delete 'Role checks'               # its findings stay; asks first
+```
 
 ## Rules
 
@@ -209,6 +254,7 @@ vora profiles show DevOps
 vora profiles members DevOps --lead ana@acme.example --add luis@acme.example
 vora profiles members DevOps --remove luis@acme.example
 vora profiles edit DevOps --context 'Terraform state lives in a private bucket.'
+vora profiles severity DevOps --add 'credentials:nonprod/**=low'   # --remove, --clear
 vora profiles mode any        # strict (the default) or any
 vora profiles delete DevOps   # its rules retire; asks first
 vora findings list --profile DevOps
@@ -226,6 +272,17 @@ vora context edit --file .vora/context.md          # - reads stdin; --clear remo
 vora context edit --paths .vora/context.md,docs/security.md
 vora context show --repo acme/api                  # its own, and what its last scan used
 vora context edit --repo acme/api --text 'The /internal routes are private' --no-inherit
+```
+
+## Settings
+
+```sh
+vora settings                                      # max acceptance, weekly sweep, replies
+vora settings edit --max-acceptance 90 --sweep on  # none for no limit
+vora settings edit --trust-replies on              # replies change findings by themselves; asks first
+vora settings edit --ignore-author atlantis-bot
+vora settings edit --repo acme/api --trust-replies inherit
+vora repos links acme/api --add acme/infra         # also checked for accepted conditions
 ```
 
 ## Webhooks

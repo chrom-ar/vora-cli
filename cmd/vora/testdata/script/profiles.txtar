@@ -109,3 +109,49 @@ stdout '^Profile +DevOps$'
 fake-vora profiles.list.forbidden rules.show.profile
 exits 0 vora rules show 5e1a2b3c-aaaa-4aaa-8aaa-aaaaaaaaaaaa
 stdout '^Profile +PrfDevOps7Kq2$'
+
+# The severity a profile's rules give. Adding one about the same category
+# and paths, in any order, replaces it; the rest stay as they were.
+fake-vora profiles.list.ok
+exits 0 vora profiles severity DevOps
+stdout '^No severity rules'
+fake-vora profiles.list.severity
+exits 0 vora profiles severity DevOps
+stdout '^CATEGORY +PATHS +SEVERITY$'
+stdout '^credentials +test/\*\*, nonprod/\*\* +low$'
+stdout '^any +\(any\) +medium$'
+exits 0 vora profiles severity DevOps --json
+stdout '"severity_rules": \['
+exits 2 vora profiles severity DevOps --remove auth
+stderr 'no severity rule for auth'
+fake-vora profiles.list.severity profiles.update.severity
+exits 0 vora profiles severity DevOps --add 'credentials:nonprod/**,test/**=info' --remove any --add 'auth:a=b/**=high'
+stdout '^auth +a=b/\*\* +high$'
+stderr '^Open findings change within minutes\.$'
+fake-vora profiles.list.severity profiles.update.severity_clear
+exits 0 vora profiles severity DevOps --clear
+exits 2 vora profiles severity DevOps --clear --add any=low
+stderr '--clear goes alone'
+exits 2 vora profiles severity DevOps --add credentials
+stderr 'a rule is category\[:path,path\]=severity'
+exits 2 vora profiles severity DevOps --add 'secrets=low'
+stderr 'unknown category "secrets"'
+exits 2 vora profiles severity DevOps --add 'any='
+stderr 'unknown severity'
+exits 2 vora profiles severity DevOps --add 'credentials:=low'
+stderr 'names no path after the colon'
+exits 2 vora profiles severity DevOps --remove 'credentials:'
+stderr 'names no path after the colon'
+
+# What vora didn't write goes back as it was; a path may hold a comma.
+fake-vora profiles.list.severity_odd profiles.update.severity_odd
+exits 0 vora profiles severity DevOps --remove 'logic:x,y/**'
+
+# The gate, in Vora's words on the wire.
+fake-vora profiles.list.ok profiles.update.gate_never
+exits 0 vora profiles edit DevOps --gate none
+fake-vora profiles.list.ok profiles.update.gate_high_medium
+exits 0 vora profiles edit DevOps --gate medium
+fake-vora profiles.list.gate_medium
+exits 0 vora profiles list
+stdout ' medium$'

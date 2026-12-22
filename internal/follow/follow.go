@@ -59,17 +59,19 @@ func (e *AccessLostError) Error() string {
 	switch e.Code {
 	case "unauthorized":
 		return "Vora closed the stream: the token was revoked"
+	case "token_expired":
+		return "Vora closed the stream: the token has expired"
 	case "forbidden":
 		return "Vora closed the stream: this token may no longer read this workspace"
 	}
 	return "Vora closed the stream: the " + cmp.Or(e.Subject, "scan") + " is out of this token's reach"
 }
 
-// Is matches channel.ErrRevoked for unauthorized, api.ErrForbidden for
-// forbidden, and api.ErrNotFound otherwise.
+// Is matches channel.ErrRevoked for unauthorized and token_expired,
+// api.ErrForbidden for forbidden, and api.ErrNotFound otherwise.
 func (e *AccessLostError) Is(target error) bool {
 	switch e.Code {
-	case "unauthorized":
+	case "unauthorized", "token_expired":
 		return target == channel.ErrRevoked
 	case "forbidden":
 		return target == api.ErrForbidden

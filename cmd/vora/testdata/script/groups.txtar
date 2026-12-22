@@ -1,0 +1,103 @@
+# vora groups: findings that share a cause, decided together.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+env A=c238366c-b596-4e73-9e72-f712d017d107
+env B=ef4100fb-d25c-4b63-a58b-89f3a971d751
+
+fake-vora groups.list.ok
+exits 0 vora groups list
+stdout '^GROUP +NAME +FINDINGS +OPEN +REPOS$'
+stdout '^GrpKeys7Kq2Xa +Injection +1 +1 +1$'
+exits 0 vora groups list --json
+stdout '"name": "Injection"'
+fake-vora groups.list.empty
+exits 0 vora groups list
+stdout '^No groups yet: vora groups suggestions$'
+
+fake-vora groups.list.ok
+exits 0 vora groups show injection
+stdout '^Group GrpKeys7Kq2Xa: Injection$'
+stdout '^Findings +1, 1 open, in 1 repository$'
+stdout 'vora findings list --group GrpKeys7Kq2Xa$'
+exits 0 vora groups show GrpKeys7Kq2Xa --json
+stdout '"open": 1'
+exits 1 vora groups show Nope --json
+stderr '"code":"not_found"'
+fake-vora groups.list.hostile
+exits 0 vora groups show GrpKeys7Kq2Xa
+stdout '^Note +Rotate'
+! stdout '\x1b'
+exits 0 vora groups list
+! stdout '\x1b'
+
+# What Vora thinks shares a cause.
+fake-vora groups.suggestions.ok
+exits 0 vora groups suggestions
+stdout '^KEY +FINDINGS +REPOS +CATEGORY +TITLE +GROUP$'
+stdout '^c0ffeec0 +2 +1 +credentials +Hardcoded AWS key in config\.py +-$'
+fake-vora groups.suggestions.grouped groups.list.ok
+exits 0 vora groups suggestions
+stdout ' Injection$'
+! stdout '\x1b'
+fake-vora groups.suggestions.empty
+exits 0 vora groups suggestions
+stdout '^No suggestions: no open findings outside a group look alike\.$'
+
+# Made from findings, or from a suggestion.
+fake-vora groups.create.ok
+exits 0 vora groups create 'Role checks' $A --note 'One middleware is missing.'
+stdout '^Group GrpAuth7Kq2Xb created: Role checks \(1 finding\)$'
+fake-vora groups.suggestions.ok groups.create.suggestion
+exits 0 vora groups create 'AWS keys' --suggestion c0ffeec0
+stdout '^Group GrpKeys7Kq2Xa created: AWS keys \(2 findings\)$'
+fake-vora groups.suggestions.ok groups.create.joined
+exits 0 vora groups create 'AWS keys' --suggestion c0ffeec0
+stdout '^Added to group GrpKeys7Kq2Xa, already made from that cause: Injection \(3 findings\)$'
+# The same name as the group it was added to: still an addition.
+fake-vora groups.suggestions.grouped groups.create.joined_same_name
+exits 0 vora groups create 'AWS keys' --suggestion c0ffeec0
+stdout '^Added to group GrpKeys7Kq2Xa, already made from that cause: AWS keys \(3 findings\)$'
+fake-vora groups.create.partial
+exits 0 vora groups create 'Role checks' $A $B
+stdout '\(1 finding\)$'
+stderr '^The rest aren''t in this workspace\.$'
+fake-vora groups.suggestions.ok
+exits 1 vora groups create 'AWS keys' --suggestion deadbeef
+stderr 'no suggestion deadbeef: run vora groups suggestions'
+exits 2 vora groups create 'AWS keys' --suggestion c0ff
+stderr 'eight or more characters'
+exits 2 vora groups create 'AWS keys' $A --suggestion c0ffeec0
+stderr 'a suggestion brings its own findings'
+fake-vora groups.forbidden
+exits 1 vora groups create Shell
+stderr 'to let you change groups'
+
+fake-vora groups.list.ok groups.update.ok
+exits 0 vora groups edit Injection --name Shell --note ''
+stdout '^Group GrpKeys7Kq2Xa changed\.$'
+exits 2 vora groups edit Injection
+stderr 'edit needs at least one of --name, --note'
+
+# Members, by any id a finding goes by.
+fake-vora groups.list.ok groups.add.ok
+exits 0 vora groups add Injection $A $B $A
+stdout '^2 of 2 findings added to Injection\.$'
+! stderr .
+fake-vora groups.list.ok groups.add.partial
+exits 0 vora groups add Injection $A $B
+stdout '^1 of 2 findings added to Injection\.$'
+stderr 'already there, or not in this workspace'
+exits 0 vora groups add Injection $A $B --json
+stdout '"changed": 1'
+fake-vora groups.list.ok groups.remove.ok
+exits 0 vora groups remove Injection $A
+stdout '^1 of 1 finding removed from Injection\.$'
+exits 2 vora groups add Injection
+stderr 'add takes a group and its findings'
+
+exits 2 vora groups delete Injection
+stderr 'delete needs --yes when it can''t ask'
+fake-vora groups.list.ok groups.delete.ok
+exits 0 vora groups delete Injection --yes
+stdout '^Group GrpKeys7Kq2Xa deleted\. Its findings stay\.$'

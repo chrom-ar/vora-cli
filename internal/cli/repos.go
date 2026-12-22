@@ -14,7 +14,7 @@ import (
 var repositoryStatuses = []string{"active", "disconnected", "archived", "ignored"}
 
 func newReposCmd(a *app) *cobra.Command {
-	return group("repos", "Your repositories", "  vora repos list", newReposListCmd(a))
+	return group("repos", "Your repositories", "  vora repos list", newReposListCmd(a), newReposLinksCmd(a))
 }
 
 func newReposListCmd(a *app) *cobra.Command {

@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/chrom-ar/vora-cli/internal/api"
@@ -254,6 +256,24 @@ func TestRevokedWhileFollowing(t *testing.T) {
 	}
 	if code, _ := classify(&channel.JoinError{Code: "forbidden"}); code != ExitError {
 		t.Errorf("a refused join: exit %d", code)
+	}
+}
+
+// Vora's stream saying the token expired is enough, even when /me can't be
+// asked.
+func TestStreamTokenExpired(t *testing.T) {
+	for name, err := range map[string]error{
+		"join":        fmt.Errorf("following: %w", &channel.JoinError{Code: "token_expired", Message: "This token has expired."}),
+		"access_lost": &follow.AccessLostError{Code: "token_expired"},
+	} {
+		a := &app{session: &session{fromEnv: true}}
+		got := a.whyRevoked(t.Context(), err)
+		if code, kind := classify(got); code != ExitAuth || kind != "token_expired" {
+			t.Errorf("%s: classify = %d, %q", name, code, kind)
+		}
+		if got := a.hint(got); !strings.Contains(got, "has expired") {
+			t.Errorf("%s: hint = %q", name, got)
+		}
 	}
 }
 

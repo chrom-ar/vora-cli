@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": {
+      "decision": "reopen"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1/proposal",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "not_allowed",
+        "message": "That decision can't be proposed for a finding in this status."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}
