@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.6.0
 
 - A token that expires during `scans follow`, `findings fixed --wait` or
   `rules preview --wait` exits 3 with `token_expired` on the newer Vora
