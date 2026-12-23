@@ -17,6 +17,7 @@
       "condition_check": null,
       "condition_repositories": [],
       "context": null,
+      "credential_check": null,
       "cwe": null,
       "detail": null,
       "evidence": {},

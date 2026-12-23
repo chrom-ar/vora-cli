@@ -95,3 +95,19 @@ func TestSafeText(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+// Bidi controls and invisible characters could show another address than
+// the real one; the joiners stay, as emoji and some scripts need them.
+func TestSafeInvisible(t *testing.T) {
+	for in, want := range map[string]string{
+		"a\u202eb": "a\ufffdb", "a\u2066b\u2069": "a\ufffdb\ufffd", "a\u200bb": "a\ufffdb", "a\ufeffb": "a\ufffdb", "a\u2028b": "a\ufffdb",
+		"\U0001F468\u200d\U0001F4BB": "\U0001F468\u200d\U0001F4BB", "ma\u00f1ana": "ma\u00f1ana",
+	} {
+		if got := Safe(in); got != want {
+			t.Errorf("Safe(%q) = %q, want %q", in, got, want)
+		}
+		if got := SafeText(in); got != want {
+			t.Errorf("SafeText(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

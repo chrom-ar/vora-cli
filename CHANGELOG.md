@@ -2,6 +2,20 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- `findings show` says whether a leaked credential still works, once Vora
+  has asked the service.
+- `vora credentials`: the addresses Vora may ask and the branches it
+  checks; `add`, `edit` and `remove` a self-managed GitLab, and
+  `branches`.
+- `vora credentials propose`: say how to check a credential of a service
+  Vora doesn't know. A person decides with `proposals`, `accept`,
+  `dismiss` and `restore`. `accept` asks first, since Vora then sends
+  leaked credentials to that address.
+- Invisible characters and the ones that reorder text are shown as � in
+  what Vora sends, so they can't disguise an address.
+
 ## 0.6.0
 
 - A token that expires during `scans follow`, `findings fixed --wait` or

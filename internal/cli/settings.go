@@ -40,11 +40,7 @@ func (a *app) printSettings(s *settingsAnswers) error {
 		}
 		return nil
 	}
-	raw, err := json.Marshal(s.raw)
-	if err != nil {
-		return err
-	}
-	return a.printJSON(raw)
+	return a.printRaw(s.raw)
 }
 
 func onOff(on bool) string {

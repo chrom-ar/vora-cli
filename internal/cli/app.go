@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"bytes"
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -206,6 +208,18 @@ func (a *app) printJSON(raw []byte) error {
 		return a.jsonLine(raw)
 	}
 	return render.JSON(a.env.Stdout, raw)
+}
+
+// printRaw is --json for several answers put together, each one's JSON as
+// Vora sent it.
+func (a *app) printRaw(answers any) error {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(answers); err != nil {
+		return err
+	}
+	return a.printJSON(b.Bytes())
 }
 
 // out writes a result line to stdout.

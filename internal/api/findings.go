@@ -55,6 +55,8 @@ type Finding struct {
 	SeverityRule *SeverityFrom `json:"severity_rule"`
 	Manipulation *Manipulation `json:"manipulation"`
 
+	CredentialCheck *CredentialCheck `json:"credential_check"` // nil: never asked.
+
 	Condition             *string         `json:"condition"` // What it was accepted on, when conditional.
 	ConditionCheck        *ConditionCheck `json:"condition_check"`
 	ConditionRepositories []Repository    `json:"condition_repositories"`

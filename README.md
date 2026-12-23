@@ -285,6 +285,24 @@ vora settings edit --repo acme/api --trust-replies inherit
 vora repos links acme/api --add acme/infra         # also checked for accepted conditions
 ```
 
+## Leaked credentials
+
+Vora can ask a service whether a leaked credential still works. The
+answer is on the Credential line of `vora findings show`.
+
+```sh
+vora credentials                                   # addresses, branches, proposals waiting
+vora credentials add https://gitlab.example.com    # your own GitLab; edit and remove too
+vora credentials branches --add 'release/*'        # besides the default branch
+vora credentials propose 3f1c9a52 --name Ledgerly --address https://api.ledgerly.example/v1/me \
+  --header x-api-key --at lib/ledger/client.ex:14  # never the credential itself
+vora credentials proposals
+vora credentials accept 2e3f4a5b --domain api.ledgerly.example
+```
+
+`accept` makes Vora send the leaked credentials to that address: it asks
+first, or takes `--yes`.
+
 ## Webhooks
 
 Vora POSTs a workspace's events to your receiver: a scan finished, failed

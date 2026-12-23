@@ -183,7 +183,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	add("start", newLoginCmd(a), newLogoutCmd(a), newWhoamiCmd(a), newUseCmd(a))
 	add("places", newOrgsCmd(a), newWorkspacesCmd(a))
-	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newGroupsCmd(a), newRulesCmd(a), newProfilesCmd(a), newContextCmd(a), newSettingsCmd(a), newWebhooksCmd(a), newProverCmd(a))
+	add("work", newReposCmd(a), newScansCmd(a), newFindingsCmd(a), newGroupsCmd(a), newRulesCmd(a), newProfilesCmd(a), newContextCmd(a), newSettingsCmd(a), newCredentialsCmd(a), newWebhooksCmd(a), newProverCmd(a))
 	add("more", newVersionCmd(a))
 	root.SetHelpCommandGroupID("more")
 	root.SetCompletionCommandGroupID("more")

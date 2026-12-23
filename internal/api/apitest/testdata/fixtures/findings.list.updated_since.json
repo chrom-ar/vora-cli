@@ -22,6 +22,7 @@
           "condition": null,
           "condition_check": null,
           "condition_repositories": [],
+          "credential_check": null,
           "file_path": "lib/app/shell.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -61,7 +62,7 @@
           "web_url": "http://vora.test/findings/3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1"
         }
       ],
-      "next_cursor": "MjAyNi0xMi0yMFQyMDoxMToxNS4xMzEzMTRafGNlNzdmNTdhLTcyMWMtNDE1ZC1hN2RhLWJkMTA2N2Y3ZmQ4ZA"
+      "next_cursor": "MjAyNi0xMi0yM1QxNTo1MjoyNS4yNDE5ODhafDZmMTkwNTYxLTJjM2EtNDE4Ni04YTBkLTdiOWVkYzRiZjZkYg"
     },
     "headers": {},
     "status": 200

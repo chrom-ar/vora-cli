@@ -89,3 +89,25 @@ stdout '^- workspace \(cut\)$'
 stdout '^- file \.vora/context\.md \(too_large\)$'
 stdout '^A reviewer lowered the severity on workspace: The shell is\x{FFFD}\[2J internal\.$'
 ! stdout '\x1b'
+
+# Whether a leaked credential still works, once Vora has asked.
+env F=3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+fake-vora findings.show.credential_check
+exits 0 vora findings show $F
+stdout '^Credential   still works at gitlab\.example\.com \(checked 5 Dec 2026 [0-9:]+\)$'
+fake-vora findings.show.credential_revoked
+exits 0 vora findings show $F
+stdout '^Credential   revoked or expired at gitlab\.example\.com \(checked 5 Dec 2026 [0-9:]+; marked rotated since then\)$'
+fake-vora findings.show.credential_refused
+exits 0 vora findings show $F
+stdout '^Credential   no address recognized it \(checked '
+fake-vora findings.show.credential_unknown
+exits 0 vora findings show $F
+stdout '^Credential   not known: several credentials on those lines \(checked '
+fake-vora findings.show.credential_new_state
+exits 0 vora findings show $F
+stdout '^Credential   rate.*limited: later \(checked '
+! stdout '\x1b'
+fake-vora findings.show.ok
+exits 0 vora findings show $F
+! stdout '^Credential'

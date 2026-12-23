@@ -177,7 +177,7 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 			}
 			for _, line := range [][2]string{
 				{"Severity", severityText(f)}, {"Status", status}, {"Changed by", changedBy(f)}, {"Owner", f.Owner.Label()}, {"Review by", f.ReviewAt}, {"Category", f.Category}, {"CWE", f.CWE},
-				{"Repository", repository}, {"Profiles", strings.Join(names, ", ")}, {"Pull request", pr}, {"Location", f.Location()}, {"Moved to", f.MovedTo}, {"Anchor", anchorText(f)}, {"Group", f.Group.Label()},
+				{"Repository", repository}, {"Profiles", strings.Join(names, ", ")}, {"Pull request", pr}, {"Location", f.Location()}, {"Credential", a.credentialText(f.CredentialCheck)}, {"Moved to", f.MovedTo}, {"Anchor", anchorText(f)}, {"Group", f.Group.Label()},
 				{"Fingerprint", f.Fingerprint},
 				{"Found", render.Time(f.InsertedAt, a.loc(), "2 Jan 2006 15:04")},
 				{"Updated", render.Time(f.UpdatedAt, a.loc(), "2 Jan 2006 15:04")}, {"URL", f.WebURL},

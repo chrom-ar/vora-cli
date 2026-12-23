@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -93,7 +94,8 @@ func Clip(s string, n int) string {
 
 // Safe neutralizes text from the server before it reaches a terminal:
 // line breaks become ⏎ and every other control character (C0, DEL, C1)
-// or invalid byte becomes �, so no escape sequence gets through.
+// or invalid byte becomes �, as do bidi controls and invisible characters,
+// so no escape sequence gets through and nothing is shown out of order.
 func Safe(s string) string {
 	if isPlain(s) {
 		return s
@@ -104,13 +106,26 @@ func Safe(s string) string {
 		switch {
 		case r == '\n' || r == '\r':
 			b.WriteRune('⏎')
-		case r < 0x20, r == 0x7f, r >= 0x80 && r <= 0x9f, r == utf8.RuneError:
+		case unprintable(r):
 			b.WriteRune('�')
 		default:
 			b.WriteRune(r)
 		}
 	}
 	return b.String()
+}
+
+// unprintable is a control character, an invalid byte, or a character that
+// shows nothing and can reorder or hide what's around it (bidi controls,
+// zero-width space). The joiners stay: emoji and some scripts need them.
+func unprintable(r rune) bool {
+	switch r {
+	case utf8.RuneError, '\u2028', '\u2029':
+		return true
+	case '\u200c', '\u200d':
+		return false
+	}
+	return unicode.In(r, unicode.Cc, unicode.Cf)
 }
 
 func isPlain(s string) bool {
@@ -135,7 +150,7 @@ func JSON(w io.Writer, raw []byte) error {
 }
 
 // SafeText is Safe for multi-line text (a finding's prose): line breaks
-// stay, every other control character becomes �.
+// stay, the rest is as in Safe.
 func SafeText(s string) string {
 	var b strings.Builder
 	s = strings.ReplaceAll(s, "\r\n", "\n")
@@ -143,7 +158,7 @@ func SafeText(s string) string {
 		switch {
 		case r == '\n':
 			b.WriteRune(r)
-		case r < 0x20, r == 0x7f, r >= 0x80 && r <= 0x9f, r == utf8.RuneError:
+		case unprintable(r):
 			b.WriteRune('�')
 		default:
 			b.WriteRune(r)
