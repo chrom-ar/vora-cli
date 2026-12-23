@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.7.0
 
 - `findings show` says whether a leaked credential still works, once Vora
   has asked the service.
