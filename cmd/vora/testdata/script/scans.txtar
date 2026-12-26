@@ -6,7 +6,7 @@ fake-vora scans.list.ok
 exits 0 vora scans list
 stdout '^SCAN      STATUS       REPOSITORY  TARGET  STARTED  FINDINGS$'
 stdout '^71992ec0  in_progress  acme/api    master  5m ago   0$'
-stdout '^0f81d935  scanned      acme/api    master  5m ago   12 \(2 high\)$'
+stdout '^0f81d935  scanned      acme/api    master  5m ago   12 \(2 high to decide\)$'
 stdout '^96a53c7b  failed       acme/web    master  5m ago   0$'
 ! stderr .
 
@@ -36,7 +36,7 @@ stdout '^96a53c7b  failed  acme/web    master  5m ago   0$'
 
 # scans alone needs an action.
 exits 2 vora scans
-stderr '^error: scans needs an action: compare, follow, list, show, start$'
+stderr '^error: scans needs an action: approve, compare, estimate, follow, list, show, start$'
 
 # vora scans show: a scan, with how it ended.
 fake-vora scans.show.ok scans.show.failed scans.show.merge_request
@@ -46,7 +46,9 @@ stdout '^Status       scanned$'
 stdout '^Commit       78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90$'
 stdout '^Started      5 Dec 2026 12:00$'
 stdout '^Finished     5 Dec 2026 12:00$'
-stdout '^Findings     12: 2 high, 4 medium, 6 low, 0 info$'
+stdout '^Findings     12$'
+stdout '^To decide    2 high, 4 medium, 6 low, 0 info$'
+stdout '^Reviewed     not known$'
 stdout '^URL          http://127\.0\.0\.1:\d+/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0$'
 ! stderr .
 
@@ -74,3 +76,48 @@ stderr '^error: "nope" isn''t a scan id or a scan''s web address$'
 fake-vora scans.list.scoped
 exits 0 vora scans list --scope branch:feat/export
 stdout '^No scans yet'
+
+# What waits for approval, and what wasn't reviewed, show in a list.
+fake-vora scans.list.needs_approval
+exits 0 vora scans list --needs-approval
+stdout '^4b7d2e90  waiting for approval  acme/api    #167    5m ago   0$'
+fake-vora scans.list.none_waiting
+exits 0 vora scans list --needs-approval
+stdout '^Nothing waits for approval\.$'
+fake-vora scans.list.full
+exits 0 vora scans list
+stdout '^0f81d935  scanned, 1 batch failed  acme/api'
+
+# A full scan says what it reviewed, and what it didn't.
+fake-vora scans.show.full
+exits 0 vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^Files        60 \(a full scan: every file\)$'
+stdout '^Reviewed     1 of 3 files$'
+stdout '^Batches      1 of 3 done, 1 failed$'
+stdout '^Not everything was reviewed: 1 of 3 files reviewed, 1 of 3 batches failed\.$'
+stdout '^  b\.ex$'
+stdout '^  c\.ex$'
+
+# A private scan sends no paths; the numbers still say it.
+fake-vora scans.show.private
+exits 0 vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^Not everything was reviewed: 1 of 3 files reviewed\.$'
+
+# Nothing to review isn't a clean scan.
+fake-vora scans.show.nothing
+exits 0 vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^Files        none to review$'
+! stdout 'Not everything'
+
+# Many paths stop at twenty, and are made safe.
+fake-vora scans.show.many_missed
+exits 0 vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0
+stdout '^  a�\[2J\.ex$'
+stdout '^  lib/f19\.ex$'
+! stdout 'lib/f20'
+stdout '^  and 5 more: vora scans show 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0 --json$'
+
+fake-vora scans.show.waiting
+exits 0 vora scans show 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18
+stdout '^Status       waiting for approval: vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18$'
+! stdout '^Error'

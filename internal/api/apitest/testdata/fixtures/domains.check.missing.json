@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomAcme7Kq2X/check",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "missing",
+        "message": "The record isn't there yet. A new DNS record can take a few minutes, sometimes hours, to appear."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

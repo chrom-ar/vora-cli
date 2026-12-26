@@ -1,0 +1,79 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "base_sha": null,
+      "batches": {
+        "total": 3,
+        "done": 3,
+        "failed": 0
+      },
+      "broken_conditions": [],
+      "by_severity": {
+        "high": 2,
+        "info": 0,
+        "low": 6,
+        "medium": 4
+      },
+      "completed_at": "2026-12-05T12:00:00Z",
+      "context": null,
+      "coverage": {
+        "files": 30,
+        "reviewed": 5,
+        "not_reviewed": [
+          "a\u001b[2J.ex",
+          "lib/f01.ex",
+          "lib/f02.ex",
+          "lib/f03.ex",
+          "lib/f04.ex",
+          "lib/f05.ex",
+          "lib/f06.ex",
+          "lib/f07.ex",
+          "lib/f08.ex",
+          "lib/f09.ex",
+          "lib/f10.ex",
+          "lib/f11.ex",
+          "lib/f12.ex",
+          "lib/f13.ex",
+          "lib/f14.ex",
+          "lib/f15.ex",
+          "lib/f16.ex",
+          "lib/f17.ex",
+          "lib/f18.ex",
+          "lib/f19.ex",
+          "lib/f20.ex",
+          "lib/f21.ex",
+          "lib/f22.ex",
+          "lib/f23.ex",
+          "lib/f24.ex"
+        ]
+      },
+      "error": null,
+      "files_count": 60,
+      "findings_count": 12,
+      "full": true,
+      "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+      "needs_approval": false,
+      "private": false,
+      "pull_request": null,
+      "ref": "master",
+      "repository": {
+        "full_name": "acme/api",
+        "id": "RepApi7Kq2Xp"
+      },
+      "scope": null,
+      "started_at": "2026-12-05T12:00:00Z",
+      "status": "scanned",
+      "target_kind": "schedule",
+      "web_url": "http://vora.test/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

@@ -185,7 +185,7 @@ func TestFollowLive(t *testing.T) {
 	}
 	want := "12:00:00  high  User input reaches a shell (3f1c9a52) lib/app/shell.ex:12\n" +
 		"12:01:00  high  Old key in a test (bf080ece) lib/auth.ex:14 — dismissed (false_positive)\n" +
-		"Scan 0f81d935 of acme/api on master finished: scanned, 2 findings (2 high, 0 medium, 0 low, 0 info).\n"
+		"Scan 0f81d935 of acme/api on master finished: scanned, 2 findings; to decide: 2 high, 0 medium, 0 low, 0 info.\n"
 	if f.stdout.String() != want {
 		t.Errorf("stdout =\n%s\nwant\n%s", f.stdout.String(), want)
 	}
@@ -274,6 +274,61 @@ func TestFollowTextIsMadeSafe(t *testing.T) {
 	}
 	if !strings.Contains(f.stdout.String(), "Boom�[2J") || !strings.Contains(f.stdout.String(), "failed: Ring�.") {
 		t.Errorf("stdout = %q", f.stdout.String())
+	}
+}
+
+// Progress by batches is said when the numbers change, not each push.
+func TestFollowBatches(t *testing.T) {
+	v := newLiveVora(t, channeltest.Options{})
+	f := startFollow(t, v, instant)
+	joined(t, v)
+	for _, done := range []int{1, 1, 2} {
+		pushRaw(t, v, "scan", fmt.Sprintf(`{"id":%q,"status":"in_progress","full":true,"batches":{"total":17,"done":%d,"failed":1}}`, followedID, done))
+	}
+	pushRaw(t, v, "scan", `{"id":"`+followedID+`","status":"in_progress","batches":null}`)
+	v.set("scanned", "")
+	pushRaw(t, v, "ended", `{"scan":{"id":"`+followedID+`","status":"scanned"}}`)
+	if code := f.exit(); code != ExitOK || strings.Contains(f.stderr.String(), ": .") {
+		t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
+	}
+	for _, line := range []string{"batches 1 of 17 done, 1 failed.\n", "batches 2 of 17 done, 1 failed.\n"} {
+		if n := strings.Count(f.stderr.String(), line); n != 1 {
+			t.Errorf("%q said %d times; stderr = %q", line, n, f.stderr.String())
+		}
+	}
+}
+
+// Vora said the scan ended but keeps answering that it runs: what it
+// reviewed isn't known, so --fail-on can't pass.
+func TestUnconfirmedEndIsNotAPass(t *testing.T) {
+	for want, args := range map[int][]string{ExitOK: nil, ExitScan: {"--fail-on", "high"}} {
+		v := newLiveVora(t, channeltest.Options{})
+		f := startFollow(t, v, instant, args...)
+		joined(t, v)
+		pushRaw(t, v, "ended", `{"scan":{"id":"`+followedID+`","status":"scanned"}}`)
+		if code := f.exit(); code != want {
+			t.Fatalf("exit = %d, want %d; stderr: %s", code, want, f.stderr.String())
+		}
+		if !strings.Contains(f.stderr.String(), "warning: the scan ended, but Vora still answers that it is running") {
+			t.Errorf("stderr = %q", f.stderr.String())
+		}
+	}
+}
+
+// Vora may take a moment to answer that the scan ended.
+func TestLateEndIsReadAgain(t *testing.T) {
+	v := newLiveVora(t, channeltest.Options{})
+	reads := 0
+	f := startFollow(t, v, func(ctx context.Context, _ time.Duration) error {
+		if reads++; reads == 2 {
+			v.set("scanned", "")
+		}
+		return ctx.Err()
+	}, "--fail-on", "high")
+	joined(t, v)
+	pushRaw(t, v, "ended", `{"scan":{"id":"`+followedID+`","status":"scanned"}}`)
+	if code := f.exit(); code != ExitOK || strings.Contains(f.stderr.String(), "warning") {
+		t.Fatalf("exit = %d; stderr: %s", code, f.stderr.String())
 	}
 }
 

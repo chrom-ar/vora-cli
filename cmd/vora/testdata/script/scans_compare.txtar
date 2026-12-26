@@ -7,8 +7,8 @@ env S=b7a1c0de-4444-4444-8444-444444444444
 
 fake-vora scans.compare.ok
 exits 0 vora scans compare $S
-stdout '^Scan b7a1c0de of acme/api on feat/export \(kept apart: branch:feat/export\): 2 fixed, 1 remaining, 1 new\.$'
-stdout '^Fixed$'
+stdout '^Scan b7a1c0de of acme/api on feat/export \(kept apart: branch:feat/export\): 0 fixed, 2 not reviewed, 1 remaining, 1 new\.$'
+stdout '^Not reviewed$'
 stdout '^c238366c +low .*Missing role check'
 stdout '^ef4100fb +info .*Log line leaks a token'
 stdout '^Remaining$'
@@ -16,6 +16,7 @@ stdout '^3f1c9a52 '
 stdout '^New$'
 stdout '^b7a1c0de +high .*Debug route left open'
 ! stdout 'Lists stop'
+! stdout 'doesn''t say'
 ! stderr .
 
 fake-vora scans.compare.ok
@@ -27,6 +28,8 @@ fake-vora scans.compare.empty
 exits 0 vora scans compare $S
 stdout ': 0 fixed, 0 remaining, 0 new\.$'
 stdout '^Fixed\n  none\n\nRemaining\n  none\n\nNew\n  none$'
+# A Vora that doesn't send not_reviewed yet: unknown, not none.
+stdout '^This Vora doesn''t say which files the scan didn''t review, so some of those fixed may not be\.$'
 
 fake-vora scans.compare.truncated
 exits 0 vora scans compare $S

@@ -6,7 +6,12 @@ env VORA_WORKSPACE=produccion
 fake-vora repositories.search_api scans.start.ok
 exits 0 vora scans start acme/api --ref master
 stdout '^Started scan ab12cd34 of acme/api on master\.$'
+stderr '^It''s a full scan: it reviews every file, not just a change\.$'
 stderr '^Watch it: vora scans follow ab12cd34-5678-4ef9-8a01-23456789abcd$'
+fake-vora repositories.search_api scans.start.not_full
+exits 0 vora scans start acme/api --ref master
+! stderr 'full scan'
+fake-vora repositories.search_api scans.start.ok
 
 exits 0 vora scans start acme/api --ref master --quiet
 stdout '^Started scan ab12cd34 of acme/api on master\.$'

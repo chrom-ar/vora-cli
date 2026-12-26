@@ -3,8 +3,9 @@ env VORA_TOKEN=vorap_test_token_laptop
 env VORA_ORG=acme
 env VORA_WORKSPACE=produccion
 
-fake-vora acceptance_policy.show.ok sweep.show.ok reply_trust.show.authors
+fake-vora acceptance_policy.show.ok sweep.show.ok reply_trust.show.authors outsiders.show.ok
 exits 0 vora settings
+stdout '^Outsiders'' PRs   wait for approval$'
 stdout '^Max acceptance   no limit$'
 stdout '^Weekly sweep     on$'
 stdout '^Trust replies    off$'
@@ -13,23 +14,27 @@ exits 0 vora settings --json
 stdout '"acceptance_policy": \{'
 stdout '"max_days": null'
 stdout '"reply_trust": \{'
+stdout '"outsiders": \{'
 
 # What a role may not read doesn't hide the rest; nothing at all is a refusal.
-fake-vora acceptance_policy.show.ok sweep.show.forbidden reply_trust.show.forbidden
+fake-vora acceptance_policy.show.ok sweep.show.forbidden reply_trust.show.forbidden outsiders.show.forbidden
 exits 0 vora settings
 stdout '^Weekly sweep     not allowed$'
 stdout '^Max acceptance   no limit$'
 exits 0 vora settings --json
 stdout '"sweep": null'
-fake-vora acceptance_policy.show.forbidden sweep.show.forbidden reply_trust.show.forbidden
+fake-vora acceptance_policy.show.forbidden sweep.show.forbidden reply_trust.show.forbidden outsiders.show.forbidden
 exits 1 vora settings
 stderr 'to let you read settings'
 
-fake-vora repository_reply_trust.show.ok
+fake-vora repository_reply_trust.show.ok repository_outsiders.show.ok
 exits 0 vora settings --repo RepApi7Kq2Xp
 stdout '^Trust replies    inherit \(applies: off\)$'
+stdout '^Outsiders'' PRs   inherit \(applies: wait for approval\)$'
 exits 0 vora settings --repo RepApi7Kq2Xp --json
 stdout '"effective": false'
+stdout '"reply_trust": \{'
+stdout '"outsiders": \{'
 
 # Only what's given is sent and shown.
 fake-vora acceptance_policy.update.ok sweep.update.ok
@@ -75,8 +80,10 @@ exits 2 vora settings edit
 stderr 'edit needs at least one of'
 exits 2 vora settings edit --trust-replies inherit
 stderr 'inherit goes with --repo'
+exits 2 vora settings edit --ask-outsiders inherit
+stderr 'inherit goes with --repo'
 exits 2 vora settings edit --repo RepApi7Kq2Xp --sweep on
-stderr '--repo goes with --trust-replies only'
+stderr '--repo goes with --trust-replies and --ask-outsiders only'
 exits 2 vora settings edit --max-acceptance 4000
 stderr '1 to 3650 days, or none'
 exits 2 vora settings edit --sweep maybe
@@ -91,3 +98,30 @@ exits 2 vora settings --repo ''
 stderr '--repo is empty'
 exits 2 vora settings edit --max-acceptance '' --sweep on
 stderr '--max-acceptance is empty'
+
+# Outsiders' pull requests: letting them through scans what waits, so it
+# needs a yes; holding them doesn't.
+exits 2 vora settings edit --ask-outsiders off
+stderr '--ask-outsiders off needs --yes when it can''t ask'
+exits 2 vora settings edit --repo RepApi7Kq2Xp --ask-outsiders off
+stderr '--ask-outsiders off needs --yes when it can''t ask'
+fake-vora outsiders.update.ok
+exits 0 vora settings edit --ask-outsiders off --yes
+stdout '^Outsiders'' PRs   scanned at once$'
+fake-vora outsiders.update.on
+exits 0 vora settings edit --ask-outsiders on
+stdout '^Outsiders'' PRs   wait for approval$'
+fake-vora repository_outsiders.update.ok repository_reply_trust.update.ok
+exits 0 vora settings edit --repo RepApi7Kq2Xp --ask-outsiders off --trust-replies off --yes
+stdout '^Trust replies    off \(applies: off\)$'
+stdout '^Outsiders'' PRs   scanned at once \(applies: scanned at once\)$'
+
+# inherit asks only when it would let them through.
+fake-vora repository_outsiders.show.ok outsiders.show.off
+exits 2 vora settings edit --repo RepApi7Kq2Xp --ask-outsiders inherit
+stderr 'needs --yes when it can''t ask'
+fake-vora outsiders.show.ok repository_outsiders.update.inherit
+exits 0 vora settings edit --repo RepApi7Kq2Xp --ask-outsiders inherit
+stdout '^Outsiders'' PRs   inherit'
+exits 2 vora settings edit --ask-outsiders maybe
+stderr 'unknown ask-outsiders "maybe": use on, off or inherit'

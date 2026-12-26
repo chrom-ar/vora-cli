@@ -1,0 +1,66 @@
+# vora orgs domains: the email domains that sign in through the
+# organization's identity provider. No workspace is needed.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+
+fake-vora domains.list.mixed
+exits 0 vora orgs domains
+stdout '^DOMAIN +VERIFIED$'
+stdout '^acme\.example +5 Dec 2026$'
+stdout '^example\.com +no$'
+stdout '^Publish this TXT record, then run: vora orgs domains check example\.com$'
+stdout '^  _vora\.example\.com  vora-verification=d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0$'
+! stdout '_vora\.acme'
+exits 0 vora orgs domains --json
+stdout '"verified_at": null'
+fake-vora domains.list.empty
+exits 0 vora orgs domains
+stdout '^No domains yet: vora orgs domains add <domain>$'
+fake-vora domains.forbidden
+exits 1 vora orgs domains
+stderr 'Your role doesn''t allow that'
+exits 2 vora orgs domains nope
+stderr 'unknown action "nope" for domains'
+
+fake-vora domains.create.ok
+exits 0 vora orgs domains add example.com
+stdout '^Added example\.com\.$'
+stdout '^  _vora\.example\.com  vora-verification='
+exits 0 vora orgs domains add example.com --json
+stdout '"type": "TXT"'
+fake-vora domains.create.invalid
+exits 1 vora orgs domains add nope
+stderr '^  name: write a domain, like example\.com$'
+exits 2 vora orgs domains add
+exits 2 vora orgs domains add ''
+
+# By name, in any case, or by id.
+fake-vora domains.list.ok domains.check.ok
+exits 0 vora orgs domains check Example.com
+stdout '^example\.com is verified: its addresses sign in through your identity provider\.$'
+exits 0 vora orgs domains check DomAcme7Kq2X --json
+stdout '"verified_at": "2026-12-05T12:00:00Z"'
+fake-vora domains.list.ok domains.check.missing
+exits 1 vora orgs domains check example.com
+stderr '^error: The record isn''t there yet\.'
+exits 1 vora orgs domains check example.com --json
+stderr '"code":"missing"'
+fake-vora domains.list.ok domains.check.taken
+exits 1 vora orgs domains check example.com
+stderr 'Another organization already verified'
+exits 1 vora orgs domains check other.com
+stderr '^error: no domain other\.com in this organization: run vora orgs domains$'
+
+fake-vora domains.list.ok domains.delete.ok
+exits 2 vora orgs domains remove example.com
+stderr 'remove needs --yes when it can''t ask'
+exits 0 vora orgs domains remove example.com --yes
+stdout '^Removed example\.com\.$'
+exits 0 vora orgs domains remove example.com --yes --json
+! stdout .
+
+# Vora's text is made safe.
+fake-vora domains.list.hostile
+exits 0 vora orgs domains
+! stdout '\x1b|\x{202E}'
+stdout '_vo\x{FFFD}ra'

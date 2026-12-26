@@ -8,17 +8,67 @@
   "response": {
     "body": {
       "counts": {
-        "fixed": 2,
+        "fixed": 0,
         "new": 1,
+        "not_reviewed": 2,
         "remaining": 1
       },
-      "fixed": [
+      "fixed": [],
+      "new": [
+        {
+          "category": "credentials",
+          "condition": null,
+          "condition_check": null,
+          "condition_repositories": [],
+          "credential_check": null,
+          "earlier_finding_id": null,
+          "file_path": "lib/app/fp-new.ex",
+          "fingerprint": "fp-new",
+          "first_seen_scan_id": null,
+          "group": null,
+          "head_sha": "bb4b9e6789cdef0123456789abcdef0123456789",
+          "id": "b7a1c0de-6666-4666-8666-666666666666",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "last_seen_scan_id": "b7a1c0de-4444-4444-8444-444444444444",
+          "line_end": 14,
+          "line_start": 14,
+          "manipulation": null,
+          "moved_to": null,
+          "owner": null,
+          "proposal": null,
+          "pull_request": null,
+          "ref": "feat/export",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "repository_id": "RepApi7Kq2Xp",
+          "review_at": null,
+          "scan_id": "b7a1c0de-4444-4444-8444-444444444444",
+          "scope": "branch:feat/export",
+          "severity": "high",
+          "severity_rule": null,
+          "status": "open",
+          "status_actor": null,
+          "status_changed_at": null,
+          "status_reason": null,
+          "status_reason_code": null,
+          "status_sha": null,
+          "status_token": null,
+          "target_kind": "push",
+          "title": "Debug route left open",
+          "updated_at": "2026-12-05T12:00:00Z",
+          "web_url": "http://vora.test/findings/b7a1c0de-6666-4666-8666-666666666666"
+        }
+      ],
+      "not_reviewed": [
         {
           "category": "auth",
           "condition": null,
           "condition_check": null,
           "condition_repositories": [],
           "credential_check": null,
+          "earlier_finding_id": null,
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -63,6 +113,7 @@
           "condition_check": null,
           "condition_repositories": [],
           "credential_check": null,
+          "earlier_finding_id": null,
           "file_path": "lib/auth.ex",
           "fingerprint": null,
           "first_seen_scan_id": null,
@@ -102,52 +153,6 @@
           "web_url": "http://vora.test/findings/ef4100fb-d25c-4b63-a58b-89f3a971d751"
         }
       ],
-      "new": [
-        {
-          "category": "credentials",
-          "condition": null,
-          "condition_check": null,
-          "condition_repositories": [],
-          "credential_check": null,
-          "file_path": "lib/app/fp-new.ex",
-          "fingerprint": "fp-new",
-          "first_seen_scan_id": null,
-          "group": null,
-          "head_sha": "bb4b9e6789cdef0123456789abcdef0123456789",
-          "id": "b7a1c0de-6666-4666-8666-666666666666",
-          "inserted_at": "2026-12-05T12:00:00Z",
-          "last_seen_scan_id": "b7a1c0de-4444-4444-8444-444444444444",
-          "line_end": 14,
-          "line_start": 14,
-          "manipulation": null,
-          "moved_to": null,
-          "owner": null,
-          "proposal": null,
-          "pull_request": null,
-          "ref": "feat/export",
-          "repository": {
-            "full_name": "acme/api",
-            "id": "RepApi7Kq2Xp"
-          },
-          "repository_id": "RepApi7Kq2Xp",
-          "review_at": null,
-          "scan_id": "b7a1c0de-4444-4444-8444-444444444444",
-          "scope": "branch:feat/export",
-          "severity": "high",
-          "severity_rule": null,
-          "status": "open",
-          "status_actor": null,
-          "status_changed_at": null,
-          "status_reason": null,
-          "status_reason_code": null,
-          "status_sha": null,
-          "status_token": null,
-          "target_kind": "push",
-          "title": "Debug route left open",
-          "updated_at": "2026-12-05T12:00:00Z",
-          "web_url": "http://vora.test/findings/b7a1c0de-6666-4666-8666-666666666666"
-        }
-      ],
       "remaining": [
         {
           "finding": {
@@ -156,6 +161,7 @@
             "condition_check": null,
             "condition_repositories": [],
             "credential_check": null,
+            "earlier_finding_id": null,
             "file_path": "lib/app/shell.ex",
             "fingerprint": "fp-open",
             "first_seen_scan_id": null,
@@ -200,6 +206,7 @@
             "condition_check": null,
             "condition_repositories": [],
             "credential_check": null,
+            "earlier_finding_id": null,
             "file_path": "lib/app/fp-open.ex",
             "fingerprint": "fp-open",
             "first_seen_scan_id": null,
@@ -242,6 +249,7 @@
       ],
       "scan": {
         "base_sha": null,
+        "batches": null,
         "by_severity": {
           "high": 0,
           "info": 0,
@@ -249,9 +257,12 @@
           "medium": 0
         },
         "completed_at": "2026-12-05T12:00:00Z",
+        "files_count": null,
         "findings_count": 0,
+        "full": false,
         "head_sha": "bb4b9e6789cdef0123456789abcdef0123456789",
         "id": "b7a1c0de-4444-4444-8444-444444444444",
+        "needs_approval": false,
         "private": false,
         "pull_request": null,
         "ref": "feat/export",

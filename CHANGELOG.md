@@ -2,6 +2,34 @@
 
 What changed in each release of `vora`, for the people who use it.
 
+## Unreleased
+
+- **`--fail-on` is stricter**, so CI that passed may now exit 4. It counts
+  what Vora's merge gate counts: acknowledged findings and those to verify
+  too, not only open ones, and every finding of a pull request, whichever of
+  its scans found it, and the accepted risks whose condition a pull request
+  breaks or leaves unconfirmed (`broken_conditions`). It also exits 4 when
+  files weren't reviewed or the scan was skipped (`not_reviewed`), and when
+  it waits for approval (`needs_approval`).
+- `scans show` and `follow` list those broken conditions.
+- `scans show`, `list` and `follow` say what a scan didn't review, how far a
+  full scan's batches got, and when there was nothing to review. What was
+  found and what is left to decide are said apart.
+- `findings fixed` exits 1 with `not_reviewed`, and `scans compare` lists
+  them, when a scan doesn't report a finding but didn't review its file.
+  That used to count as fixed.
+- `vora scans estimate`: files, batches, cost and time of a full scan, which
+  is what scanning the default branch now is. `scans start` says so.
+- `vora scans approve` scans an outsider's pull request that waits, and asks
+  first; `scans list --needs-approval` lists them. `vora settings` shows and
+  `settings edit --ask-outsiders` changes whether they wait.
+- `settings --repo --json`, and `settings edit --repo --json`, now answer
+  `{"reply_trust": …, "outsiders": …}`, as `settings --json` does.
+- `vora orgs domains`: the email domains that sign in through your identity
+  provider; `add`, `check` and `remove`.
+- `findings show` names an earlier, already decided finding in the same
+  place, whose decision doesn't cover this one.
+
 ## 0.7.0
 
 - `findings show` says whether a leaked credential still works, once Vora

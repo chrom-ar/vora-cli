@@ -15,6 +15,7 @@
       "credential_check": null,
       "cwe": null,
       "detail": null,
+      "earlier_finding_id": null,
       "evidence": {},
       "explanation": "An AWS access key appears.",
       "file_path": "lib/auth.ex",

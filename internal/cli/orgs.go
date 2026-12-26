@@ -6,7 +6,7 @@ import (
 )
 
 func newOrgsCmd(a *app) *cobra.Command {
-	return group("orgs", "Your organizations", "  vora orgs list", newOrgsListCmd(a))
+	return group("orgs", "Your organizations", "  vora orgs list\n  vora orgs domains", newOrgsListCmd(a), newDomainsCmd(a))
 }
 
 func newOrgsListCmd(a *app) *cobra.Command {

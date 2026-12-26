@@ -1,0 +1,54 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": [
+      [
+        "needs_approval",
+        "true"
+      ]
+    ]
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "base_sha": "a031aa3a0f28e8071da90a6d69a9f79b6c76b0e0",
+          "batches": null,
+          "by_severity": {
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0
+          },
+          "completed_at": "2026-12-05T12:00:00Z",
+          "files_count": null,
+          "findings_count": 0,
+          "full": false,
+          "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "id": "4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18",
+          "needs_approval": true,
+          "private": false,
+          "pull_request": {
+            "number": 167,
+            "title": "Fix a typo"
+          },
+          "ref": "fix-typo",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "scope": null,
+          "started_at": "2026-12-05T12:00:00Z",
+          "status": "skipped",
+          "target_kind": "pull_request",
+          "web_url": "http://vora.test/scans/4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

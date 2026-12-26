@@ -1,0 +1,44 @@
+# vora scans estimate: what a full scan of the default branch would take. It
+# asks again while Vora counts.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora repositories.search_api repository_estimate.counting repository_estimate.ready
+exits 0 vora scans estimate acme/api
+stdout '^A full scan of acme/api at 5e6f7a8b9c0d: 60 files in 3 batches, about \$1\.80 and 6 minutes\.$'
+stdout '^An estimate, not a limit\.$'
+stderr '^Vora is counting the files…$'
+fake-vora repository_estimate.ready
+exits 0 vora scans estimate RepApi7Kq2Xp --json
+stdout '"cost_usd": 1.8'
+! stderr .
+
+fake-vora repository_estimate.small
+exits 0 vora scans estimate RepApi7Kq2Xp
+stdout ': 1 file in 1 batch, less than \$0\.01 and 1 minute\.$'
+fake-vora repository_estimate.large
+exits 0 vora scans estimate RepApi7Kq2Xp
+stdout ': 9000 files in 300 batches, about \$1234\.50 and 2 h 2 min\.$'
+fake-vora repository_estimate.nothing
+exits 0 vora scans estimate RepApi7Kq2Xp
+stdout '^A full scan of RepApi7Kq2Xp at 5e6f7a8b9c0d: there is nothing to review\.$'
+
+fake-vora repository_estimate.failed
+exits 1 vora scans estimate RepApi7Kq2Xp
+stderr '^error: Vora could not count the files: ask again\.$'
+exits 1 vora scans estimate RepApi7Kq2Xp --json
+stdout '"status": "failed"'
+stderr '"code":"estimate_failed"'
+fake-vora repository_estimate.counting
+exits 1 vora scans estimate RepApi7Kq2Xp --timeout 10s
+stderr 'still counting the files after 10s'
+exits 1 vora scans estimate RepApi7Kq2Xp --timeout 10s --json
+stdout '"status": "counting"'
+stderr '"code":"timeout"'
+fake-vora repository_estimate.upstream_error
+exits 1 vora scans estimate RepApi7Kq2Xp
+stderr 'host didn''t answer'
+exits 2 vora scans estimate
+exits 2 vora scans estimate acme/api --timeout 0s
+stderr '--timeout must be more than 0'

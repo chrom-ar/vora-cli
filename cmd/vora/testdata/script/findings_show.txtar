@@ -111,3 +111,8 @@ stdout '^Credential   rate.*limited: later \(checked '
 fake-vora findings.show.ok
 exits 0 vora findings show $F
 ! stdout '^Credential'
+
+# A finding like one already decided says so.
+fake-vora findings.show.earlier
+exits 0 vora findings show 3f1c9a52-6b7e-4d21-9c0a-52e4b6a8d0f1
+stdout '^Earlier      bf080ece, already decided; the code changed since, so that doesn''t cover this one$'

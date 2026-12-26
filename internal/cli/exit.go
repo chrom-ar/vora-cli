@@ -26,11 +26,12 @@ const (
 	ExitError = 1 // Vora refused or failed: not found, not allowed, validation, network, server error.
 	ExitUsage = 2 // Wrong usage (unknown flag, missing argument).
 	ExitAuth  = 3 // Not signed in, a rejected or revoked token, or a read-only token asked to change something.
-	ExitScan  = 4 // scans follow: the scan failed, or --fail-on matched.
+	ExitScan  = 4 // scans follow: the scan failed, or --fail-on can't pass; findings fixed: still there.
 )
 
 // scanError is exit 4: a followed scan failed (scan_failed), --fail-on
-// matched (fail_on), or a finding is still there (present). told: the
+// can't pass (fail_on, broken_conditions, not_reviewed, needs_approval), or
+// a finding is still there (present). told: the
 // answer is already on stdout, so text mode says nothing more.
 type scanError struct {
 	code, message string

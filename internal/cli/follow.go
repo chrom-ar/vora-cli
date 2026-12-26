@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -21,10 +22,14 @@ func newScansFollowCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:   "follow <id|url>",
 		Short: "Follow a scan live until it ends",
-		Long: "Prints a scan's findings as they are recorded or change, and how it ended.\n" +
-			"Exits 4 when the scan failed, or when --fail-on high (or another severity)\n" +
-			"finds open findings that severe once it ends: for CI. Ctrl-C stops\n" +
-			"following, not the scan. --json prints one event per line.",
+		Long: "Prints a scan's findings as they are recorded or change, how it ended and what\n" +
+			"it didn't review. Exits 4 when the scan failed. For CI, --fail-on high (or\n" +
+			"another severity) also exits 4 when findings that severe still need action\n" +
+			"(open, acknowledged or to verify; for a pull request, from any of its scans),\n" +
+			"when a merge request breaks the condition a risk was accepted on, or when\n" +
+			"something wasn't reviewed: some files, or all of them in a scan that was\n" +
+			"skipped or waits for approval. Ctrl-C stops following, not the scan. --json\n" +
+			"prints one event per line.",
 		Example: "  vora scans follow 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0\n" +
 			"  vora scans follow 0f81d935 --fail-on high --json",
 		Args: oneArg,
@@ -47,7 +52,7 @@ func newScansFollowCmd(a *app) *cobra.Command {
 			return a.followScan(cmd.Context(), tr, id, failOn)
 		},
 	}
-	c.Flags().StringVar(&failOn, "fail-on", "", "exit 4 if open findings this severe or worse are left: high, medium, low or info")
+	c.Flags().StringVar(&failOn, "fail-on", "", "exit 4 if findings this severe or worse need action, or something wasn't reviewed: high, medium, low or info")
 	return c
 }
 
@@ -70,8 +75,12 @@ func (s scanREST) Findings(ctx context.Context) ([]api.Finding, error) {
 func (a *app) followScan(ctx context.Context, tr *api.Tenant, scanID, failOn string) error {
 	a.forbidden = "read findings"
 	end, err := a.liveScan(ctx, tr, scanID, a.scanTeller(), a.tellFinding)
-	if err != nil {
+	unconfirmed := errors.Is(err, follow.ErrUnconfirmed)
+	if err != nil && !unconfirmed {
 		return err
+	}
+	if unconfirmed {
+		a.warn("%s, so what it reviewed isn't known: vora scans show %s", err, render.Safe(scanID))
 	}
 	if a.flags.json {
 		if err := a.event("ended", fmt.Appendf(nil, `{"scan":%s}`, end.Raw)); err != nil {
@@ -79,32 +88,39 @@ func (a *app) followScan(ctx context.Context, tr *api.Tenant, scanID, failOn str
 		}
 	} else {
 		a.out("%s", endLine(end))
+		a.notReviewed(end)
+		a.brokenConditions(end)
 	}
 	switch end.Status {
 	case "failed":
 		return scanError{code: "scan_failed", message: render.Safe(cmp.Or(end.Error, "the scan failed")), told: true}
 	case "scanned":
-		return a.failOn(ctx, tr, scanID, failOn)
-	case "skipped":
+		if err := a.failOn(ctx, tr, end, failOn); err != nil {
+			return err
+		}
+		if unconfirmed && failOn != "" {
+			return cannotPass("not_reviewed", "what the scan reviewed isn't known")
+		}
 		return nil
+	case "skipped":
+		switch {
+		case failOn == "":
+			return nil
+		case end.NeedsApproval:
+			return cannotPass("needs_approval", "the scan waits for approval")
+		}
+		return cannotPass("not_reviewed", "the scan was skipped")
 	}
 	return scanError{code: "scan_failed", message: "the scan ended as " + render.Safe(end.Status), told: true}
 }
 
 // scanTeller tells each scan event under --json, and otherwise each
-// change of the scan's status.
+// change of the scan's status or batches.
 func (a *app) scanTeller() func(api.Scan) {
-	said := ""
-	return func(s api.Scan) {
-		if a.flags.json {
-			_ = a.event("scan", s.Raw)
-			return
-		}
-		if s.Status != said {
-			said = s.Status
-			a.progress("Scan %s: %s.", shortID(s.ID), render.Safe(s.Status))
-		}
+	if a.flags.json {
+		return func(s api.Scan) { _ = a.event("scan", s.Raw) }
 	}
+	return a.statusTeller()
 }
 
 func (a *app) tellFinding(f api.Finding) {
@@ -139,17 +155,25 @@ func endLine(s *api.Scan) string {
 		}
 		return scan + " failed: " + strings.TrimSuffix(render.Safe(s.Error), ".") + "."
 	case "skipped":
+		if s.NeedsApproval {
+			return scan + " waits for approval, so nothing was reviewed: vora scans approve " + render.Safe(s.ID)
+		}
+		if s.Error != "" {
+			return scan + " was skipped: " + endSentence(render.Safe(s.Error))
+		}
 		return scan + " was skipped."
 	case "scanned":
 	default:
 		return scan + " ended as " + render.Safe(s.Status) + "."
 	}
-	findings := plural(s.FindingsCount, "finding")
-	if s.FindingsCount > 0 {
-		findings += fmt.Sprintf(" (%d high, %d medium, %d low, %d info)",
-			s.BySeverity["high"], s.BySeverity["medium"], s.BySeverity["low"], s.BySeverity["info"])
+	ended := render.Safe(s.Status) + ", " + plural(s.FindingsCount, "finding")
+	if s.NothingToReview() {
+		ended = "there was nothing to review"
 	}
-	return fmt.Sprintf("%s finished: %s, %s.", scan, render.Safe(s.Status), findings)
+	if decide := decideText(s); decide != "" {
+		ended += "; to decide: " + decide
+	}
+	return fmt.Sprintf("%s finished: %s.", scan, ended)
 }
 
 func plural(n int, noun string) string {
@@ -157,24 +181,6 @@ func plural(n int, noun string) string {
 		return "1 " + noun
 	}
 	return fmt.Sprintf("%d %ss", n, noun)
-}
-
-// failOn is a scanError when open findings at or above severity are
-// left in the scan.
-func (a *app) failOn(ctx context.Context, tr *api.Tenant, scanID, severity string) error {
-	levels, err := severityLevels(severity)
-	if err != nil || len(levels) == 0 {
-		return err
-	}
-	page, err := tr.Findings(ctx, api.Query{"scan_id": {scanID}, "status": {"open"}, "severity": levels}, true)
-	if err != nil || len(page.Items) == 0 {
-		return err
-	}
-	ids := make([]string, 0, len(page.Items))
-	for _, f := range page.Items {
-		ids = append(ids, shortID(f.ID))
-	}
-	return scanError{code: "fail_on", message: fmt.Sprintf("%s at or above %s: %s", plural(len(ids), "finding"), severity, strings.Join(ids, ", "))}
 }
 
 // event is one line of follow --json: {"event": name, "data": Vora's
@@ -223,14 +229,18 @@ func (a *app) liveScan(ctx context.Context, tr *api.Tenant, scanID string, scan 
 	})
 }
 
-// statusTeller says each change of a scan's status on stderr, under
+// statusTeller says each change of a scan's status or batches on stderr, under
 // --json too: what a wait shows while it follows a scan.
 func (a *app) statusTeller() func(api.Scan) {
-	said := ""
+	said, batches := "", ""
 	return func(s api.Scan) {
 		if s.Status != said {
 			said = s.Status
 			a.progress("Scan %s: %s.", shortID(s.ID), render.Safe(s.Status))
+		}
+		if now := batchesText(s.Batches); now != batches && now != "" && !s.Over() {
+			batches = now
+			a.progress("Scan %s: batches %s.", shortID(s.ID), now)
 		}
 	}
 }

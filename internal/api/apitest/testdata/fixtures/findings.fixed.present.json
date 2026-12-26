@@ -18,6 +18,7 @@
         "condition_check": null,
         "condition_repositories": [],
         "credential_check": null,
+        "earlier_finding_id": null,
         "file_path": "lib/app/shell.ex",
         "fingerprint": "fp-open",
         "first_seen_scan_id": null,
@@ -62,6 +63,7 @@
         "condition_check": null,
         "condition_repositories": [],
         "credential_check": null,
+        "earlier_finding_id": null,
         "file_path": "lib/app/fp-open.ex",
         "fingerprint": "fp-open",
         "first_seen_scan_id": null,
@@ -102,6 +104,7 @@
       },
       "scan": {
         "base_sha": null,
+        "batches": null,
         "by_severity": {
           "high": 0,
           "info": 0,
@@ -109,9 +112,12 @@
           "medium": 0
         },
         "completed_at": "2026-12-05T12:00:00Z",
+        "files_count": null,
         "findings_count": 0,
+        "full": false,
         "head_sha": "bb4b9e6789cdef0123456789abcdef0123456789",
         "id": "b7a1c0de-4444-4444-8444-444444444444",
+        "needs_approval": false,
         "private": false,
         "pull_request": null,
         "ref": "feat/export",

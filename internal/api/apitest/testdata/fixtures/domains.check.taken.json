@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomAcme7Kq2X/check",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "taken",
+        "message": "Another organization already verified that domain."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/estimate",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "batches": 0,
+      "cost_usd": 0,
+      "files": 0,
+      "head_sha": "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f",
+      "seconds": 0,
+      "status": "ready"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

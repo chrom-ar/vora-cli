@@ -17,4 +17,4 @@ stdout '^You''re in no organizations\.$'
 
 # orgs alone needs an action.
 exits 2 vora orgs
-stderr '^error: orgs needs an action: list$'
+stderr '^error: orgs needs an action: domains, list$'

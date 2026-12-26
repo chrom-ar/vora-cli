@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/chrom-ar/vora-cli/internal/api"
+	"github.com/chrom-ar/vora-cli/internal/follow"
 	"github.com/chrom-ar/vora-cli/internal/render"
 )
 
@@ -26,8 +27,9 @@ func newFindingsFixedCmd(a *app) *cobra.Command {
 		Short: "Whether a branch or a commit fixed a finding",
 		Long: "Asks Vora whether the latest scan of a branch (--ref) or of a commit (--sha)\n" +
 			"still reports a repository finding. Exits 0 when it's fixed, 4 when it's still\n" +
-			"there, and 1 when that branch or commit hasn't been scanned, is being scanned, or\n" +
-			"its scan failed. --wait waits for the scan, until --timeout.",
+			"there, and 1 when that branch or commit hasn't been scanned, is being scanned,\n" +
+			"its scan failed, or it didn't review the finding's file, as a scan of a branch\n" +
+			"reviews only the files it changes. --wait waits for the scan, until --timeout.",
 		Example: "  vora findings fixed 3f1c9a52 --ref fix/shell --wait\n" +
 			"  vora findings fixed 3f1c9a52 --sha 5e6f7a8b… --json",
 		Args: oneArg,
@@ -111,7 +113,7 @@ func (a *app) waitFixed(ctx context.Context, tr *api.Tenant, id string, t fixedT
 				continue
 			}
 			ended = f.Scan.ID
-			if _, err := a.liveScan(ctx, tr, f.Scan.ID, a.statusTeller(), func(api.Finding) {}); err != nil {
+			if _, err := a.liveScan(ctx, tr, f.Scan.ID, a.statusTeller(), func(api.Finding) {}); err != nil && !errors.Is(err, follow.ErrUnconfirmed) {
 				if errors.Is(err, context.DeadlineExceeded) && ctx.Err() != nil {
 					return f, waitTimeout(t.name()+" still being scanned ("+scanOf(f)+")", timeout)
 				}
@@ -234,6 +236,9 @@ func fixedLine(f *api.Fixed, t fixedTarget) string {
 			return fmt.Sprintf("%s is still there %s: %s %s.", id, t.on(), shortID(f.Match.ID), render.Safe(where(*f.Match)))
 		}
 		return fmt.Sprintf("%s is still there %s.", id, t.on())
+	case "not_reviewed":
+		return fmt.Sprintf("%s's latest scan doesn't report %s, but it didn't review its file (%s), so it isn't known to be fixed.",
+			t.name(), id, render.Safe(f.Finding.FilePath))
 	case "not_scanned":
 		return fmt.Sprintf("%s hasn't been scanned yet: vora scans start %s %s", t.name(),
 			render.Safe(f.Finding.Repository.FullName), t.startFlag())

@@ -1,0 +1,24 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomAcme7Kq2X/check",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "checked_at": "2026-12-05T12:00:00Z",
+      "id": "DomAcme7Kq2X",
+      "inserted_at": "2026-12-05T12:00:00Z",
+      "name": "example.com",
+      "record": {
+        "name": "_vora.example.com",
+        "type": "TXT",
+        "value": "vora-verification=d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0"
+      },
+      "verified_at": "2026-12-05T12:00:00Z"
+    },
+    "headers": {},
+    "status": 200
+  }
+}

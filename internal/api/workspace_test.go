@@ -66,7 +66,7 @@ func TestScanTexts(t *testing.T) {
 	}{
 		{Scan{Status: "in_progress", Ref: "master", HeadSHA: "30d3c2944898"}, false, "master", "0", "0"},
 		{Scan{Status: "scanned", Ref: "refs/heads/master"}, true, "master", "0", "0"},
-		{Scan{Status: "scanned", Ref: "feat/export", PullRequest: &pr, FindingsCount: 12, BySeverity: map[string]int{"high": 2, "medium": 4, "low": 6, "info": 0}}, true, "#166", "12 (2 high)", "12"},
+		{Scan{Status: "scanned", Ref: "feat/export", PullRequest: &pr, FindingsCount: 12, BySeverity: map[string]int{"high": 2, "medium": 4, "low": 6, "info": 0}}, true, "#166", "12 (2 high to decide)", "12"},
 		{Scan{Status: "failed", HeadSHA: "5e6f7a8b9c0d1e2f3a4b"}, true, "5e6f7a8b9c0d", "0", "0"},
 		{Scan{Status: "skipped"}, true, "", "0", "0"},
 	} {
@@ -82,6 +82,38 @@ func TestScanTexts(t *testing.T) {
 			if got := s.FindingsText(); got != tt.findingsNoHigh {
 				t.Errorf("FindingsText() without a high one = %q, want %q", got, tt.findingsNoHigh)
 			}
+		}
+	}
+}
+
+func TestScanIncomplete(t *testing.T) {
+	for name, tt := range map[string]struct {
+		scan Scan
+		want bool
+	}{
+		"complete":              {Scan{Status: "scanned", Coverage: &Coverage{Files: 3, Reviewed: 3}, Batches: &Batches{Total: 2, Done: 2}}, false},
+		"not known":             {Scan{Status: "scanned"}, false},
+		"a batch failed":        {Scan{Status: "scanned", Batches: &Batches{Total: 2, Done: 1, Failed: 1}}, true},
+		"private: only numbers": {Scan{Status: "scanned", Coverage: &Coverage{Files: 3, Reviewed: 1}}, true},
+		"paths":                 {Scan{Status: "scanned", Coverage: &Coverage{Files: 3, Reviewed: 3, NotReviewed: []string{"a.ex"}}}, true},
+		"still running":         {Scan{Status: "in_progress", Batches: &Batches{Total: 2, Failed: 1}}, false},
+	} {
+		if got := tt.scan.Incomplete(); got != tt.want {
+			t.Errorf("%s: Incomplete() = %v", name, got)
+		}
+	}
+}
+
+func TestScanStatusText(t *testing.T) {
+	for want, s := range map[string]Scan{
+		"scanned":                   {Status: "scanned", Batches: &Batches{Total: 2, Done: 2}},
+		"scanned, 1 batch failed":   {Status: "scanned", Batches: &Batches{Total: 2, Done: 1, Failed: 1}},
+		"scanned, 2 batches failed": {Status: "scanned", Batches: &Batches{Total: 2, Failed: 2}},
+		"waiting for approval":      {Status: "skipped", NeedsApproval: true},
+		"skipped":                   {Status: "skipped"},
+	} {
+		if got := s.StatusText(); got != want {
+			t.Errorf("StatusText() = %q, want %q", got, want)
 		}
 	}
 }

@@ -15,6 +15,7 @@
       "data": [
         {
           "base_sha": null,
+          "batches": null,
           "by_severity": {
             "high": 0,
             "info": 0,
@@ -22,9 +23,12 @@
             "medium": 0
           },
           "completed_at": null,
+          "files_count": null,
           "findings_count": 0,
+          "full": false,
           "head_sha": "30d3c2944898c9bb64c51ea4c2b1bc0a2598334f",
           "id": "71992ec0-b1e4-4569-b4c9-b2946c3b31b1",
+          "needs_approval": false,
           "private": false,
           "pull_request": null,
           "ref": "master",
@@ -40,6 +44,7 @@
         },
         {
           "base_sha": null,
+          "batches": null,
           "by_severity": {
             "high": 2,
             "info": 0,
@@ -47,9 +52,12 @@
             "medium": 4
           },
           "completed_at": "2026-12-05T12:00:00Z",
+          "files_count": null,
           "findings_count": 12,
+          "full": false,
           "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
           "id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "needs_approval": false,
           "private": false,
           "pull_request": null,
           "ref": "master",
@@ -65,6 +73,7 @@
         },
         {
           "base_sha": null,
+          "batches": null,
           "by_severity": {
             "high": 0,
             "info": 0,
@@ -72,9 +81,12 @@
             "medium": 0
           },
           "completed_at": "2026-12-05T12:00:00Z",
+          "files_count": null,
           "findings_count": 0,
+          "full": false,
           "head_sha": "c1d2e3f4a5b6478899aabbccddeeff0011223344",
           "id": "96a53c7b-f057-4b96-8e51-619ce9f7061e",
+          "needs_approval": false,
           "private": false,
           "pull_request": null,
           "ref": "master",

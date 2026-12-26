@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/repositories/RepApi7Kq2Xp/estimate",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "upstream_error",
+        "message": "The repository's host didn't answer. Try again."
+      }
+    },
+    "headers": {},
+    "status": 502
+  }
+}

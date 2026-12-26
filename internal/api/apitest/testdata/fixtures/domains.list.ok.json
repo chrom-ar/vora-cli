@@ -1,0 +1,28 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "checked_at": null,
+          "id": "DomAcme7Kq2X",
+          "inserted_at": "2026-12-05T12:00:00Z",
+          "name": "example.com",
+          "record": {
+            "name": "_vora.example.com",
+            "type": "TXT",
+            "value": "vora-verification=d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0"
+          },
+          "verified_at": null
+        }
+      ]
+    },
+    "headers": {},
+    "status": 200
+  }
+}

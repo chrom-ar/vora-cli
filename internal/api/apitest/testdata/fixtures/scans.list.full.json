@@ -1,0 +1,82 @@
+{
+  "request": {
+    "body": null,
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "data": [
+        {
+          "base_sha": "a031aa3a0f28e8071da90a6d69a9f79b6c76b0e0",
+          "batches": null,
+          "by_severity": {
+            "high": 0,
+            "info": 0,
+            "low": 0,
+            "medium": 0
+          },
+          "completed_at": "2026-12-05T12:00:00Z",
+          "files_count": null,
+          "findings_count": 0,
+          "full": false,
+          "head_sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+          "id": "4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18",
+          "needs_approval": true,
+          "private": false,
+          "pull_request": {
+            "number": 167,
+            "title": "Fix a typo"
+          },
+          "ref": "fix-typo",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "scope": null,
+          "started_at": "2026-12-05T12:00:00Z",
+          "status": "skipped",
+          "target_kind": "pull_request",
+          "web_url": "http://vora.test/scans/4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18"
+        },
+        {
+          "base_sha": null,
+          "batches": {
+            "total": 3,
+            "done": 2,
+            "failed": 1
+          },
+          "by_severity": {
+            "high": 2,
+            "info": 0,
+            "low": 6,
+            "medium": 4
+          },
+          "completed_at": "2026-12-05T12:00:00Z",
+          "files_count": 60,
+          "findings_count": 12,
+          "full": true,
+          "head_sha": "78ce60f9a1b2c3d4e5f60718293a4b5c6d7e8f90",
+          "id": "0f81d935-f69b-47e2-9da3-2e5f54f5e7f0",
+          "needs_approval": false,
+          "private": false,
+          "pull_request": null,
+          "ref": "master",
+          "repository": {
+            "full_name": "acme/api",
+            "id": "RepApi7Kq2Xp"
+          },
+          "scope": null,
+          "started_at": "2026-12-05T12:00:00Z",
+          "status": "scanned",
+          "target_kind": "schedule",
+          "web_url": "http://vora.test/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0"
+        }
+      ],
+      "next_cursor": null
+    },
+    "headers": {},
+    "status": 200
+  }
+}

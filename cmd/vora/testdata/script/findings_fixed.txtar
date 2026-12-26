@@ -22,6 +22,14 @@ exits 4 vora findings fixed $F --ref feat/export --json
 stdout '"verdict": "present"'
 stderr '^\{"error":\{"code":"present","message":"3f1c9a52 is still there on feat/export: b7a1c0de lib/app/fp-open\.ex:14\."\}\}$'
 
+# Not reported by a scan that didn't review its file: that proves nothing.
+fake-vora findings.fixed.not_reviewed
+exits 1 vora findings fixed $F --ref feat/export
+stdout '^feat/export''s latest scan doesn''t report 3f1c9a52, but it didn''t review its file \(lib/.+\), so it isn''t known to be fixed\.$'
+! stderr .
+exits 1 vora findings fixed $F --ref feat/export --json
+stderr '"code":"not_reviewed"'
+
 fake-vora findings.fixed.not_scanned
 exits 1 vora findings fixed $F --ref feat/export
 stdout '^feat/export hasn''t been scanned yet: vora scans start acme/api --ref feat/export$'
@@ -81,3 +89,6 @@ exits 4 vora findings fixed $F --ref feat/export
 fake-vora findings.fixed.failed_silent
 exits 1 vora findings fixed $F --ref feat/export
 stdout '^feat/export''s latest scan failed \(b7a1c0de\)\. Scan it again\.$'
+fake-vora findings.fixed.hostile_not_reviewed
+exits 1 vora findings fixed $F --ref feat/export
+! stdout '\x1b'

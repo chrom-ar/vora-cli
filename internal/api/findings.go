@@ -48,12 +48,15 @@ type Finding struct {
 	Profiles    []ProfileRef `json:"profiles"`
 	Proposal    *Proposal    `json:"proposal"` // A reply's decision waiting for a person.
 
-	Group        *Named        `json:"group"`
-	Owner        *Named        `json:"owner"`     // Who answers for an accepted risk.
-	ReviewAt     string        `json:"review_at"` // The date it's decided again.
-	MovedTo      string        `json:"moved_to"`  // Where the flagged code went.
-	SeverityRule *SeverityFrom `json:"severity_rule"`
-	Manipulation *Manipulation `json:"manipulation"`
+	Group    *Named `json:"group"`
+	Owner    *Named `json:"owner"`     // Who answers for an accepted risk.
+	ReviewAt string `json:"review_at"` // The date it's decided again.
+	// EarlierFindingID is a finding already decided in the same place: the
+	// code changed since, so that decision doesn't cover this one.
+	EarlierFindingID string        `json:"earlier_finding_id"`
+	MovedTo          string        `json:"moved_to"` // Where the flagged code went.
+	SeverityRule     *SeverityFrom `json:"severity_rule"`
+	Manipulation     *Manipulation `json:"manipulation"`
 
 	CredentialCheck *CredentialCheck `json:"credential_check"` // nil: never asked.
 

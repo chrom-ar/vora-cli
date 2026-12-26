@@ -11,6 +11,7 @@
   "response": {
     "body": {
       "base_sha": null,
+      "batches": null,
       "by_severity": {
         "high": 0,
         "info": 0,
@@ -18,9 +19,12 @@
         "medium": 0
       },
       "completed_at": null,
+      "files_count": null,
       "findings_count": 0,
+      "full": true,
       "head_sha": "5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f",
       "id": "ab12cd34-5678-4ef9-8a01-23456789abcd",
+      "needs_approval": false,
       "private": false,
       "pull_request": null,
       "ref": "master",

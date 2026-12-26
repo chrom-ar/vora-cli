@@ -1,0 +1,25 @@
+{
+  "request": {
+    "body": {
+      "name": "nope"
+    },
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "name": [
+            "write a domain, like example.com"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    },
+    "headers": {},
+    "status": 422
+  }
+}

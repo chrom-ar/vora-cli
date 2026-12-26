@@ -31,6 +31,11 @@ const (
 // opened after 5 attempts.
 var ErrNeverOpened = errors.New("this Vora may not support following yet")
 
+// ErrUnconfirmed is returned with the scan as Vora pushed it when Vora said
+// it ended but REST kept answering that it runs: the push doesn't say what
+// the scan reviewed, and the findings read may not be all.
+var ErrUnconfirmed = errors.New("the scan ended, but Vora still answers that it is running")
+
 // NeverOpenedError is the error Run returns when the socket never opened.
 type NeverOpenedError struct {
 	URL string
@@ -114,6 +119,7 @@ type Options struct {
 
 // Run follows the scan until it ends, and returns it as it ended.
 // Otherwise it returns ctx's error when ctx ends, or:
+//   - ErrUnconfirmed, with the scan;
 //   - an *AccessLostError when Vora ends the stream for lost access;
 //   - the *channel.JoinError of a refused join;
 //   - the *api.Error of a REST answer not worth retrying: after a failed
@@ -267,26 +273,44 @@ func (f *follower) tellScan(s api.Scan) {
 }
 
 // finish reads the scan and its findings over REST once more after
-// ended, and returns the scan as it ended: REST's, unless REST doesn't
-// know it ended yet; then the pushed one, if it says how.
+// ended, and returns the scan as it ended: REST's, waiting a little for
+// REST to know it ended; else the pushed one, if it says how, as
+// ErrUnconfirmed.
 func (f *follower) finish(ctx context.Context, pushed *api.Scan) (*api.Scan, error) {
-	s, err := f.readScan(ctx)
+	s, err := f.readEnded(ctx)
 	if err != nil {
 		return nil, err
 	}
 	if err := f.fill(ctx); err != nil {
 		return nil, err
 	}
+	var unconfirmed error
 	if !s.Over() {
 		if pushed.Status == "" {
 			return nil, errors.New("follow: Vora ended the stream, but the scan isn't over")
 		}
-		s = pushed
+		s, unconfirmed = pushed, ErrUnconfirmed
 	}
 	if s.Status != f.lastStatus {
 		f.tellScan(*s)
 	}
-	return s, nil
+	return s, unconfirmed
+}
+
+// readEnded reads the scan until REST knows it ended, maxFirstAttempts
+// times at most.
+func (f *follower) readEnded(ctx context.Context) (*api.Scan, error) {
+	backoff := time.Second
+	for attempt := 1; ; attempt++ {
+		s, err := f.readScan(ctx)
+		if err != nil || s.Over() || attempt >= maxFirstAttempts {
+			return s, err
+		}
+		if err := f.o.Sleep(ctx, backoff); err != nil {
+			return nil, err
+		}
+		backoff = min(backoff*2, backoffMax)
+	}
 }
 
 // passing reports whether a REST error may pass: the network, 5xx, 429.

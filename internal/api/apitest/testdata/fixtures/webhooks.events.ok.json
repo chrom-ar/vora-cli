@@ -39,6 +39,10 @@
         {
           "label": "Finding changed status",
           "name": "finding.status_changed"
+        },
+        {
+          "label": "Pull request needs approval",
+          "name": "pull_request.approval_needed"
         }
       ],
       "next_cursor": null

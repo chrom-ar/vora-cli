@@ -61,6 +61,9 @@ finding that tries to steer an agent: only a person's token can.
 
 ```sh
 vora orgs list
+vora orgs domains                          # email domains that use your single sign-on
+vora orgs domains add example.com          # prints the TXT record to publish
+vora orgs domains check example.com        # verify it; remove takes one off
 vora workspaces list --org acme
 vora use acme/produccion   # the default for commands on this Vora
 vora use                  # show it; vora use --clear forgets it
@@ -83,13 +86,31 @@ vora scans list                                   # newest first
 vora scans list --status failed acme/web
 vora scans show 71992ec0-b1e4-4569-b4c9-b2946c3b31b1
 vora scans follow 71992ec0-b1e4-4569-b4c9-b2946c3b31b1   # live, until it ends
+vora scans estimate acme/api                      # what a full scan would take
+vora scans list --needs-approval                  # outsiders' pull requests that wait
+vora scans approve 4b7d2e90                       # scan one, and its later pushes; asks first
 ```
 
 `vora scans follow` prints the scan's findings as they are recorded or
 change, then how it ended; `--json` prints one event per line. In CI,
 `vora scans start acme/api --ref main --follow --fail-on high` exits 4
-when the scan failed, or when open findings that severe are left once it
-ends. Ctrl-C stops following, not the scan.
+when the scan failed, or once it ends:
+
+- findings that severe still need action: open, acknowledged or to verify
+  and, for a pull request, whichever of its scans found them;
+- a pull request breaks the condition a risk was accepted on, or leaves
+  it unconfirmed (`broken_conditions`);
+- something wasn't reviewed: some files, or all of them when the scan was
+  skipped (`not_reviewed`); or
+- the scan waits for approval (`needs_approval`).
+
+Without `--fail-on` those are only said. Ctrl-C stops following, not the
+scan.
+
+A scan of the default branch, or of its head commit, is a full one: it
+reviews every file, in batches. `scans estimate` says about what one costs
+and takes; `scans start` doesn't ask. `scans show` says how many files a
+scan reviewed and which it didn't, where no findings doesn't mean clean.
 
 A scan of a branch other than the default one, or of a commit other
 than its head, keeps its findings apart from the repository's: vora
@@ -277,10 +298,11 @@ vora context edit --repo acme/api --text 'The /internal routes are private' --no
 ## Settings
 
 ```sh
-vora settings                                      # max acceptance, weekly sweep, replies
+vora settings                                      # max acceptance, weekly sweep, replies, outsiders
 vora settings edit --max-acceptance 90 --sweep on  # none for no limit
 vora settings edit --trust-replies on              # replies change findings by themselves; asks first
 vora settings edit --ignore-author atlantis-bot
+vora settings edit --ask-outsiders on              # their pull requests wait for approval; off asks first
 vora settings edit --repo acme/api --trust-replies inherit
 vora repos links acme/api --add acme/infra         # also checked for accepted conditions
 ```
@@ -333,15 +355,17 @@ For a coding agent, or CI, closing the loop on a finding:
 git push origin fix/shell
 vora scans start acme/api --ref fix/shell            # or let your CI scan it
 vora findings fixed 3f1c9a52 --ref fix/shell --wait  # 0 fixed, 4 still there
-vora scans compare <scan>                            # what that scan fixed, left and brought
+vora scans compare <scan>                            # what it fixed, left, brought and didn't review
 ```
 
 `findings fixed` reads the branch's (`--ref`) or the commit's (`--sha`)
 latest scan: exit `0` when the finding is gone, `4` when it's still
-there, `1` when it hasn't been scanned, is being scanned or its scan
-failed. `--wait` follows a running scan live and asks again until
-`--timeout` (30m). With `--ref`, the scan may be of an older commit than
-yours: vora prints the commit it read; `--sha` asks about one exactly.
+there, `1` when it hasn't been scanned, is being scanned, its scan
+failed, or it didn't review the finding's file (`not_reviewed`): a
+branch's scan reviews only the files that branch changes. `--wait`
+follows a running scan live and asks again until `--timeout` (30m). With
+`--ref`, the scan may be of an older commit than yours: vora prints the
+commit it read; `--sha` asks about one exactly.
 
 Vora's prover tries to prove a finding by exploiting it in a sandbox:
 
@@ -369,7 +393,8 @@ without one, or when there is none.
 | `-v`, `--verbose` | `VORA_DEBUG=1` | Requests and timings on stderr; never tokens |
 | `--no-color` | `NO_COLOR` | |
 
-`--yes` exists and does nothing yet: no command asks for confirmation.
+`--yes` answers yes to the commands that ask first. Without a terminal
+they need it.
 
 `vora completion bash|zsh|fish|powershell` prints shell completions.
 
@@ -380,7 +405,7 @@ network), or there is no organization or workspace; `2` a usage mistake,
 an invalid parameter, or several organizations or workspaces to choose
 from; `3` not signed in, a rejected or revoked token, a read-only token
 asked to change something, or a sign-in denied or expired; `4` the scan
-`scans follow` followed failed, `--fail-on` matched, or `findings fixed`
+`scans follow` followed failed, `--fail-on` couldn't pass, or `findings fixed`
 found the finding still there.
 
 ## Development

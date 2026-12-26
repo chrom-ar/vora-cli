@@ -1,0 +1,17 @@
+{
+  "request": {
+    "body": {
+      "ask": false
+    },
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/outsiders",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "ask": false
+    },
+    "headers": {},
+    "status": 200
+  }
+}

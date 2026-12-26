@@ -30,6 +30,19 @@ type RepoReplyTrust struct {
 	Effective bool  `json:"effective"`
 }
 
+// Outsiders is whether pull requests from outside the project wait for
+// approval in public repositories.
+type Outsiders struct {
+	Ask bool `json:"ask"`
+}
+
+// RepoOutsiders is a repository's own Outsiders, nil when it follows the
+// workspace, and what applies to it.
+type RepoOutsiders struct {
+	Ask       *bool `json:"ask"`
+	Effective bool  `json:"effective"`
+}
+
 // AcceptancePolicy is GET /acceptance-policy.
 func (t *Tenant) AcceptancePolicy(ctx context.Context) (*AcceptancePolicy, []byte, error) {
 	return setting[AcceptancePolicy](ctx, t, http.MethodGet, "/acceptance-policy", nil)
@@ -70,6 +83,27 @@ func (t *Tenant) RepoReplyTrust(ctx context.Context, id string) (*RepoReplyTrust
 // workspace.
 func (t *Tenant) SetRepoReplyTrust(ctx context.Context, id string, trusted *bool) (*RepoReplyTrust, []byte, error) {
 	return setting[RepoReplyTrust](ctx, t, http.MethodPut, "/repositories/"+Seg(id)+"/reply-trust", map[string]any{"trusted": trusted})
+}
+
+// Outsiders is GET /outsiders.
+func (t *Tenant) Outsiders(ctx context.Context) (*Outsiders, []byte, error) {
+	return setting[Outsiders](ctx, t, http.MethodGet, "/outsiders", nil)
+}
+
+// SetOutsiders is PUT /outsiders; false scans what was waiting.
+func (t *Tenant) SetOutsiders(ctx context.Context, ask bool) (*Outsiders, []byte, error) {
+	return setting[Outsiders](ctx, t, http.MethodPut, "/outsiders", map[string]any{"ask": ask})
+}
+
+// RepoOutsiders is GET /repositories/<id>/outsiders.
+func (t *Tenant) RepoOutsiders(ctx context.Context, id string) (*RepoOutsiders, []byte, error) {
+	return setting[RepoOutsiders](ctx, t, http.MethodGet, "/repositories/"+Seg(id)+"/outsiders", nil)
+}
+
+// SetRepoOutsiders is PUT /repositories/<id>/outsiders; nil follows the
+// workspace.
+func (t *Tenant) SetRepoOutsiders(ctx context.Context, id string, ask *bool) (*RepoOutsiders, []byte, error) {
+	return setting[RepoOutsiders](ctx, t, http.MethodPut, "/repositories/"+Seg(id)+"/outsiders", map[string]any{"ask": ask})
 }
 
 // Links is GET /repositories/<id>/links: the repositories whose default

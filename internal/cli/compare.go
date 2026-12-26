@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -12,9 +13,9 @@ func newScansCompareCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "compare <id|url>",
 		Short: "What a branch's or a commit's scan fixed, left and brought",
-		Long: "Compares a finished scan of a branch or a commit with the repository's open\n" +
-			"and acknowledged findings: those it fixed, those that remain, and the new ones,\n" +
-			"worst first.",
+		Long: "Compares a finished scan of a branch or a commit with the repository's\n" +
+			"findings that still need action: those it fixed, those in files it didn't review (so\n" +
+			"nothing is known), those that remain, and the new ones, worst first.",
 		Example: "  vora scans compare b7a1c0de\n  vora scans compare b7a1c0de --json",
 		Args:    oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -42,7 +43,14 @@ func newScansCompareCmd(a *app) *cobra.Command {
 }
 
 func (a *app) printComparison(c *api.Comparison) {
-	a.out("%s: %d fixed, %d remaining, %d new.", scanTitle(&c.Scan), c.Counts.Fixed, c.Counts.Remaining, c.Counts.New)
+	notReviewed := ""
+	if c.Counts.NotReviewed != nil {
+		notReviewed = fmt.Sprintf(" %d not reviewed,", *c.Counts.NotReviewed)
+	}
+	a.out("%s: %d fixed,%s %d remaining, %d new.", scanTitle(&c.Scan), c.Counts.Fixed, notReviewed, c.Counts.Remaining, c.Counts.New)
+	if c.Counts.NotReviewed == nil {
+		a.out("This Vora doesn't say which files the scan didn't review, so some of those fixed may not be.")
+	}
 	remaining := make([]api.Finding, len(c.Remaining))
 	for i, r := range c.Remaining {
 		remaining[i] = r.Finding
@@ -50,7 +58,10 @@ func (a *app) printComparison(c *api.Comparison) {
 	for _, section := range []struct {
 		name     string
 		findings []api.Finding
-	}{{"Fixed", c.Fixed}, {"Remaining", remaining}, {"New", c.New}} {
+	}{{"Fixed", c.Fixed}, {"Not reviewed", c.NotReviewed}, {"Remaining", remaining}, {"New", c.New}} {
+		if section.name == "Not reviewed" && c.Counts.NotReviewed == nil {
+			continue
+		}
 		a.out("")
 		a.out("%s", section.name)
 		if len(section.findings) == 0 {

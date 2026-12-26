@@ -1,0 +1,18 @@
+{
+  "request": {
+    "body": null,
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/workspaces/produccion/scans/0f81d935-f69b-47e2-9da3-2e5f54f5e7f0/approve",
+    "query": null
+  },
+  "response": {
+    "body": {
+      "error": {
+        "code": "not_waiting",
+        "message": "That scan isn't waiting for approval."
+      }
+    },
+    "headers": {},
+    "status": 409
+  }
+}

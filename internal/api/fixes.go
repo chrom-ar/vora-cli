@@ -4,6 +4,7 @@ import "context"
 
 // Fixed is GET /findings/<id>/fixed: whether a branch's or a commit's
 // latest scan still reports a repository finding. Verdict is fixed,
+// not_reviewed (not reported by a scan that didn't review its file),
 // present, not_scanned, scanning or failed; Scan is nil when there is
 // none, Match when the finding isn't there.
 type Fixed struct {
@@ -35,19 +36,22 @@ type Remaining struct {
 
 // Comparison is GET /scans/<id>/compare: what a branch's or a commit's
 // finished scan fixed, left and brought, against the repository's
-// findings. Lists stop at 500; Counts are exact.
+// findings. NotReviewed are those it doesn't report in files it didn't
+// review. Lists stop at 500; Counts are exact.
 type Comparison struct {
 	Scan   Scan `json:"scan"`
 	Counts struct {
-		Fixed     int `json:"fixed"`
-		Remaining int `json:"remaining"`
-		New       int `json:"new"`
+		Fixed       int  `json:"fixed"`
+		NotReviewed *int `json:"not_reviewed"` // nil: this Vora doesn't say.
+		Remaining   int  `json:"remaining"`
+		New         int  `json:"new"`
 	} `json:"counts"`
-	Fixed     []Finding   `json:"fixed"`
-	Remaining []Remaining `json:"remaining"`
-	New       []Finding   `json:"new"`
-	Truncated bool        `json:"truncated"`
-	Raw       []byte      `json:"-"`
+	Fixed       []Finding   `json:"fixed"`
+	NotReviewed []Finding   `json:"not_reviewed"`
+	Remaining   []Remaining `json:"remaining"`
+	New         []Finding   `json:"new"`
+	Truncated   bool        `json:"truncated"`
+	Raw         []byte      `json:"-"`
 }
 
 // Compare compares the scan scanID with the repository's findings.

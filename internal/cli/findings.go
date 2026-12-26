@@ -177,7 +177,7 @@ func newFindingsShowCmd(a *app) *cobra.Command {
 			}
 			for _, line := range [][2]string{
 				{"Severity", severityText(f)}, {"Status", status}, {"Changed by", changedBy(f)}, {"Owner", f.Owner.Label()}, {"Review by", f.ReviewAt}, {"Category", f.Category}, {"CWE", f.CWE},
-				{"Repository", repository}, {"Profiles", strings.Join(names, ", ")}, {"Pull request", pr}, {"Location", f.Location()}, {"Credential", a.credentialText(f.CredentialCheck)}, {"Moved to", f.MovedTo}, {"Anchor", anchorText(f)}, {"Group", f.Group.Label()},
+				{"Repository", repository}, {"Profiles", strings.Join(names, ", ")}, {"Pull request", pr}, {"Location", f.Location()}, {"Credential", a.credentialText(f.CredentialCheck)}, {"Moved to", f.MovedTo}, {"Earlier", earlierText(f)}, {"Anchor", anchorText(f)}, {"Group", f.Group.Label()},
 				{"Fingerprint", f.Fingerprint},
 				{"Found", render.Time(f.InsertedAt, a.loc(), "2 Jan 2006 15:04")},
 				{"Updated", render.Time(f.UpdatedAt, a.loc(), "2 Jan 2006 15:04")}, {"URL", f.WebURL},
@@ -213,6 +213,14 @@ func changedBy(f *api.Finding) string {
 		return f.StatusToken.Label() + " (service token)"
 	}
 	return f.StatusActor.Label()
+}
+
+// earlierText names a decided finding this one resembles.
+func earlierText(f *api.Finding) string {
+	if f.EarlierFindingID == "" {
+		return ""
+	}
+	return shortID(f.EarlierFindingID) + ", already decided; the code changed since, so that doesn't cover this one"
 }
 
 // anchorText says who placed an agent_manipulation finding on its lines.

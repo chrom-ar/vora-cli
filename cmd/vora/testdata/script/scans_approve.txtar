@@ -1,0 +1,32 @@
+# vora scans approve: scan an outsider's pull request that waits.
+env VORA_TOKEN=vorap_test_token_laptop
+env VORA_ORG=acme
+env VORA_WORKSPACE=produccion
+
+fake-vora scans.show.waiting
+exits 2 vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18
+stderr 'approve needs --yes when it can''t ask'
+fake-vora scans.show.waiting scans.approve.queued
+exits 0 vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18 --yes
+stdout '^Approved #167 of acme/api\. Started scan 78c3f3b8\.$'
+stderr '^Watch it: vora scans follow 78c3f3b8-da06-42c6-a2d5-261909f9bbb7$'
+exits 0 vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18 --yes --json
+stdout '"id": "78c3f3b8-da06-42c6-a2d5-261909f9bbb7"'
+
+fake-vora scans.show.waiting scans.approve.ok
+exits 0 vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18 --yes
+stdout '^Approved #167 of acme/api\. Started scan \w+\.$'
+
+# --follow follows the new scan, not the one that waited.
+fake-vora scans.show.waiting scans.approve.queued scans.show.approved_ended findings.list.by_scan_approved findings.list.fail_on_pull_request
+exits 4 vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18 --yes --follow --fail-on high
+stdout '^Scan 78c3f3b8 of acme/api on #167 finished: scanned, 0 findings\.$'
+stderr '^1 finding at or above high: 3f1c9a52$'
+exits 2 vora scans approve 4b7d2e90-1c5a-4f36-8e21-9a0c6d3f5b18 --yes --fail-on high
+stderr '--fail-on needs --follow'
+
+# One that waits for nothing.
+fake-vora scans.show.full scans.approve.not_waiting
+exits 1 vora scans approve 0f81d935-f69b-47e2-9da3-2e5f54f5e7f0 --yes
+stderr '^error: That scan isn''t waiting for approval\.$'
+exits 2 vora scans approve

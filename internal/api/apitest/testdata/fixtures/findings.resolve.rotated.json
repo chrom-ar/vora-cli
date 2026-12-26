@@ -18,6 +18,7 @@
       "credential_check": null,
       "cwe": null,
       "detail": null,
+      "earlier_finding_id": null,
       "evidence": {},
       "explanation": "The argument reaches a shell unescaped.",
       "file_path": "lib/app/shell.ex",
