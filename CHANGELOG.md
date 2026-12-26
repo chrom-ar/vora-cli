@@ -2,7 +2,7 @@
 
 What changed in each release of `vora`, for the people who use it.
 
-## Unreleased
+## 0.8.0
 
 - **`--fail-on` is stricter**, so CI that passed may now exit 4. It counts
   what Vora's merge gate counts: acknowledged findings and those to verify
